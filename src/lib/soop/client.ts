@@ -128,12 +128,13 @@ function normalizeBroadcast(raw: SoopBroadcast): LiveBroadcast {
     profileImage: withHttps(raw.profile_img),
     startedAt: raw.broad_start,
     adult: grade >= 19,
+    locked: raw.is_password === "1",
   };
 }
 
-export async function getBroadList(
-  params: BroadListParams = {},
-): Promise<LiveBroadcast[]> {
+async function fetchBroadPage(
+  params: BroadListParams,
+): Promise<{ totalCount: number; list: LiveBroadcast[] }> {
   const query = new URLSearchParams({
     client_id: publicConfig.NEXT_PUBLIC_SOOP_CLIENT_ID,
     select_key: params.selectKey ?? "cate",
@@ -144,8 +145,51 @@ export async function getBroadList(
 
   const endpoint = `${SOOP_ENDPOINTS.broadList}?${query.toString()}`;
   const res = await soopFetch(endpoint);
-  const json = await parseJson<{ broad?: SoopBroadcast[] }>(res, endpoint);
-  return (json.broad ?? []).map(normalizeBroadcast);
+  const json = await parseJson<{
+    total_cnt?: number | string;
+    broad?: SoopBroadcast[];
+  }>(res, endpoint);
+  return {
+    totalCount: Number(json.total_cnt ?? 0) || 0,
+    list: (json.broad ?? []).map(normalizeBroadcast),
+  };
+}
+
+export async function getBroadList(
+  params: BroadListParams = {},
+): Promise<LiveBroadcast[]> {
+  return (await fetchBroadPage(params)).list;
+}
+
+// 2026-12 기준 1,800개 안팎(31쪽). 목록이 비정상적으로 커져도 호출 수가 여기서 멈춘다
+const MAX_BROAD_PAGES = 80;
+const PAGE_CONCURRENCY = 6;
+
+/** 지금 방송 중인 전체 목록. SOOP에 BJ id로 묻는 API가 없어 모든 페이지를 모은다. 한 페이지라도 실패하면 던진다. */
+export async function getAllBroadcasts(): Promise<LiveBroadcast[]> {
+  const first = await fetchBroadPage({ orderType: "broad_start" });
+  const pageSize = first.list.length;
+  if (pageSize === 0) return [];
+  // 모으는 사이 새 방송이 앞에 끼면 끝에서 한 페이지가 더 생기므로 한 장 더 읽는다
+  const lastPage = Math.min(
+    Math.ceil(first.totalCount / pageSize) + 1,
+    MAX_BROAD_PAGES,
+  );
+  const pageNos = Array.from({ length: lastPage - 1 }, (_, i) => i + 2);
+  const pages: LiveBroadcast[][] = [first.list];
+  for (let i = 0; i < pageNos.length; i += PAGE_CONCURRENCY) {
+    const batch = await Promise.all(
+      pageNos
+        .slice(i, i + PAGE_CONCURRENCY)
+        .map((pageNo) =>
+          fetchBroadPage({ orderType: "broad_start", pageNo }).then(
+            (p) => p.list,
+          ),
+        ),
+    );
+    pages.push(...batch);
+  }
+  return pages.flat();
 }
 
 export async function getCategoryList(): Promise<Category[]> {
