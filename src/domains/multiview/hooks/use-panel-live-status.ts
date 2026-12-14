@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { vodIdFromKey } from "@/domains/multiview/utils/stream-key";
 import { toLiveStatusKey, useLiveStatus } from "@/hooks/use-live-status";
 import type { LiveBroadcast, LiveStatusResponse } from "@/lib/soop/types";
 
@@ -46,7 +47,8 @@ const advance = (
 export const usePanelLiveStatus = (
   bjIds: (string | null)[],
 ): Record<string, PanelLiveState> => {
-  const key = toLiveStatusKey(bjIds);
+  // 다시보기 칸은 방송 목록과 무관하다
+  const key = toLiveStatusKey(bjIds.filter((id) => id && !vodIdFromKey(id)));
   const ids = useMemo(() => (key ? key.split(",") : []), [key]);
   const { data, isPlaceholderData } = useLiveStatus(key);
 

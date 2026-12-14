@@ -58,6 +58,7 @@ Feature code lives under `src/domains/{auth,community,live,multiview}`, each sel
 - **알림** (`supabase/migrations/0002_notifications.sql`, 0001 다음에 실행): `notifications` 테이블은 comments INSERT 트리거가 채운다. 내 글에 댓글 → `comment`, 내 댓글에 답글 → `reply`, 원댓글 작성자가 곧 글쓴이면 `reply` 하나만, 자기 글·댓글엔 알리지 않음. 댓글·글을 soft delete하면 트리거가 그 알림도 지운다. 앱은 `GET/PATCH /api/community/notifications`로 읽기·읽음 처리만 한다.
 - **운영자 뱃지**: `domains/community/utils/operator.ts`의 SOOP id 목록에 든 작성자는 `AuthorBadge`가 닉 옆에 "운영자"를 붙인다(글 카드·상세·댓글 공통). 닉은 누구나 같게 지을 수 있으므로 id로만 판별한다.
 - **고정 글**: 관리 화면이 없어 `domains/community/utils/pinned.ts`의 `PINNED_POST_IDS`에 글 id를 적고 배포한다. 목록 페이지가 `listPostsByIds`로 따로 받아 맨 위에 "고정" 표시와 함께 그리고, 아래 최신순 목록에서는 같은 글을 뺀다. 삭제된 글과 형식이 틀린 id는 조용히 건너뛴다.
+- **다시보기 펼침**: 본문에 SOOP 다시보기 주소가 있으면 `VodEmbeds`가 본문 아래에 플레이어를 펼친다(글 2개·댓글 1개, `loading="lazy"`). 본문 `<p>` 안에는 `<div>`를 둘 수 없어 형제로 그린다.
 - **본문 링크**: 글·댓글 본문은 `LinkifiedText`가 http(s) 주소만 새 탭 링크(`rel="ugc nofollow"`)로 바꿔 그린다. `splitLinks`가 텍스트·링크 조각으로 나눠 React가 이스케이프하게 두므로 `dangerouslySetInnerHTML`로 바꾸지 않는다.
 - 헤더 종(`domains/community/components/notification-bell.tsx`)은 SOOP id가 식별된 로그인 사용자에게만 보이고, Realtime 대신 SWR 60초 폴링 + 탭 복귀 갱신을 쓴다. 알림 링크는 `/community/{postId}#comment-{commentId}`이며, 댓글이 클라이언트에서 늦게 그려지므로 `comment-section.tsx`가 로드 후 해당 댓글로 스크롤·강조한다.
 - **무료 티어 주의** — 7일 미활동 시 프로젝트 자동 일시정지. `vercel.json` Cron이 매일 `/api/community/heartbeat`(`CRON_SECRET` 보호)를 호출해 회피한다.
@@ -72,6 +73,8 @@ Feature code lives under `src/domains/{auth,community,live,multiview}`, each sel
 - `sizes`는 현재 배치의 트랙 수와 길이가 같을 때만 쓰이고(`resolveTracks`), 패널 수나 배치가 바뀌면 초기화된다.
 - **DOM 순서 불변**: 그리드·모바일 스택 모두 `stableOrder()`(패널 id 순)로 렌더하고 위치는 grid 좌표·CSS `order`로만 바꾼다. iframe은 DOM에서 옮겨지는 순간 다시 로드되므로, 패널 배열 순서가 바뀌는 동작(메인으로 올리기 `swapPanels`, 단축키 M)에서 방송이 끊기지 않게 하는 장치다. `panels.map`으로 직접 렌더하도록 되돌리면 이 보장이 깨진다.
 - Each panel renders a SOOP embed iframe built by `utils/embed-url.ts`.
+- **다시보기 칸**: 패널의 `bjId` 자리에 `vod-<번호>` 키를 담는다(`utils/stream-key.ts`). BJ id에는 `-`가 없어 겹치지 않고, 중복 검사·URL 코덱(`v`)·localStorage·추가/교체 콜백이 문자열 그대로 통한다. 라이브 전용 기능(방송 정보·이탈 감지·별표)은 `vodIdFromKey`로 걸러 낸다. 칸 추가 입력은 `parseStreamInput`이 다시보기 주소를 먼저 본다(`parseBjId`는 `vod.sooplive.com/player/…`에서 "player"를 BJ id로 잡는다).
+- 다시보기 임베드 주소는 `lib/soop/vod.ts`가 직접 만든다. SOOP `oembed/oembedinfo`는 2026-12-14 실측 모든 호스트에서 404였다.
 - **칸 방송 정보·이탈 감지**: `usePanelLiveStatus`가 공용 `useLiveStatus`(`src/hooks/use-live-status.ts`)로 패널 BJ들을 `GET /api/soop/live-status?ids=`에 1분마다 묻는다. 서버는 `lib/soop/live-index.ts`의 `getLiveIndex()`(`unstable_cache` 120초)로 `broad/list` 전 페이지(2026-12 기준 31쪽, 1,800건 안팎)를 모아 bjId 색인을 만든다. SOOP에 BJ id로 방송을 묻는 API가 없어서다. 모으는 사이 페이지 경계에서 한 번 빠질 수 있어 서로 다른 스냅샷(`updatedAt`)에서 두 번 연달아 없을 때만 "목록에 없음" 안내와 같은 카테고리 인기 방송 3개를 띄운다. `/me`의 LIVE 배지도 이 색인을 쓴다. 색인에는 썸네일·프로필 주소를 빼고 담고, 라우트가 bjId·broadNo로 다시 붙인다(`withImages`, 2026-12-14 1,844건 전부 같은 규칙).
 - **채팅은 iframe 안의 상태**: SOOP 채팅창의 X로 닫아도 부모에 알리지 않아(`postMessage`는 `showChatNotice`뿐) 패널의 채팅 옵션과 어긋날 수 있다. 끌 때 토스트로 "한 번 더 누르면 열린다"를 안내한다. 또 SOOP는 UA로 모바일 임베드를 고르는데 모바일 임베드엔 채팅이 없어 `showChat`이 무시된다. 모바일 UA(`isSoopMobileUA`)에선 채팅 토글 대신 SOOP 방송 페이지 링크를 보여 준다. 폭 기준 `isMobile`(767px)과 판별 기준이 다르다.
 

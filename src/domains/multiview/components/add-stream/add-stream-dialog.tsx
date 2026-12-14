@@ -36,7 +36,7 @@ export function AddStreamDialog({
         <DialogHeader>
           <DialogTitle>방송 추가</DialogTitle>
           <DialogDescription>
-            라이브 목록에서 선택하거나 BJ 아이디를 직접 입력하세요.
+            라이브 목록에서 고르거나 BJ 아이디·다시보기 주소를 직접 넣으세요.
           </DialogDescription>
         </DialogHeader>
 

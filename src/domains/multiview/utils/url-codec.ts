@@ -2,7 +2,7 @@ import { nanoid } from "nanoid";
 import { DEFAULT_PANEL_OPTIONS, MAX_PANELS } from "../constants";
 import type { LayoutId, Panel } from "../types";
 import { DEFAULT_LAYOUT, isLayoutId } from "./layouts";
-import { isValidBjId } from "./validate-bj-id";
+import { isValidStreamKey } from "./stream-key";
 
 const EMPTY = "_";
 
@@ -34,7 +34,7 @@ export function decodePanels(
   const opts = (o ?? "").split("|");
 
   const panels: Panel[] = ids.map((raw, i) => {
-    const bjId = raw !== EMPTY && isValidBjId(raw) ? raw : null;
+    const bjId = raw !== EMPTY && isValidStreamKey(raw) ? raw : null;
     const optRaw = opts[i] ?? "";
     // 기본은 음소거 해제. 명시적으로 m1이 있을 때만 음소거(공유 URL 호환 유지).
     const muted = optRaw.includes("m1");

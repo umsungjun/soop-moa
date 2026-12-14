@@ -28,8 +28,9 @@ interface PanelControlBarProps {
   chatUrl?: string;
   /** 컨트롤 아래에 한 줄로 보여 줄 방송 정보 */
   live?: LiveStatus;
-  favorite: boolean;
-  onToggleFavorite: () => void;
+  /** 다시보기 칸은 BJ를 몰라 별표를 그리지 않는다 */
+  favorite?: boolean;
+  onToggleFavorite?: () => void;
 }
 
 // 버튼을 키워 터치/클릭하기 쉽게 한다(size-9 + svg size-5).
@@ -144,14 +145,16 @@ export function PanelControlBar({
                 {options.chat ? <MessageSquare /> : <MessageSquareOff />}
               </CtrlButton>
             )}
-            <CtrlButton
-              label={favorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 담기"}
-              onClick={onToggleFavorite}
-            >
-              <Star
-                className={cn(favorite && "fill-yellow-400 text-yellow-400")}
-              />
-            </CtrlButton>
+            {onToggleFavorite ? (
+              <CtrlButton
+                label={favorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 담기"}
+                onClick={onToggleFavorite}
+              >
+                <Star
+                  className={cn(favorite && "fill-yellow-400 text-yellow-400")}
+                />
+              </CtrlButton>
+            ) : null}
             <CtrlButton label="새로고침" onClick={onReload}>
               <RefreshCw />
             </CtrlButton>

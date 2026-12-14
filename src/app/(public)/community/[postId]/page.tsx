@@ -8,6 +8,7 @@ import CommentSection from "@/domains/community/components/comment-section";
 import LinkifiedText from "@/domains/community/components/linkified-text";
 import PostActions from "@/domains/community/components/post-actions";
 import ReactionButtons from "@/domains/community/components/reaction-buttons";
+import VodEmbeds from "@/domains/community/components/vod-embeds";
 import type { CommunityPost } from "@/domains/community/types";
 import { JsonLd } from "@/lib/seo/json-ld";
 import { breadcrumbList, SCHEMA_IDS } from "@/lib/seo/schema";
@@ -156,6 +157,7 @@ export default async function PostDetailPage({ params }: PageProps) {
           <div className="border-border/60 mt-5 border-t pt-5 text-[0.95rem] leading-relaxed break-words whitespace-pre-wrap">
             <LinkifiedText text={post.body} />
           </div>
+          <VodEmbeds text={post.body} max={2} />
           <div className="mt-7 flex justify-center">
             <ReactionButtons
               postId={post.id}

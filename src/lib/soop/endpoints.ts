@@ -11,6 +11,9 @@ export const SOOP_ENDPOINTS = {
 /** SOOP live broadcast watch page (used for iframe embed). */
 export const SOOP_PLAY_BASE = "https://play.sooplive.com";
 
+/** SOOP 다시보기 플레이어. `${SOOP_VOD_BASE}/player/{번호}`. */
+export const SOOP_VOD_BASE = "https://vod.sooplive.com";
+
 /** SOOP 방송국(채널) 페이지 — `${SOOP_STATION_BASE}/{userId}`. */
 export const SOOP_STATION_BASE = "https://www.sooplive.com/station";
 

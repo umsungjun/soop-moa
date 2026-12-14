@@ -7,7 +7,8 @@ export interface PanelOptions {
 
 export interface Panel {
   id: PanelId;
-  bjId: string | null; // null = empty slot
+  /** BJ id. 다시보기 칸은 "vod-<번호>"(utils/stream-key.ts), null 은 빈 칸 */
+  bjId: string | null;
   options: PanelOptions;
 }
 

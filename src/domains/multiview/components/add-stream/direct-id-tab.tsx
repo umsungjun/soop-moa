@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { parseBjId } from "@/domains/multiview/utils/validate-bj-id";
+import { parseStreamInput } from "@/domains/multiview/utils/stream-key";
 
 interface DirectIdTabProps {
   onSubmit: (bjId: string) => void;
@@ -18,13 +18,13 @@ export function DirectIdTab({ onSubmit, autoFocus = true }: DirectIdTabProps) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const bjId = parseBjId(value);
-    if (!bjId) {
-      setError("올바른 BJ 아이디 또는 방송 주소를 입력해 주세요.");
+    const key = parseStreamInput(value);
+    if (!key) {
+      setError("BJ 아이디, 방송 주소, 다시보기 주소 중 하나를 넣어 주세요.");
       return;
     }
     setError(null);
-    onSubmit(bjId);
+    onSubmit(key);
     setValue("");
   }
 
@@ -32,7 +32,7 @@ export function DirectIdTab({ onSubmit, autoFocus = true }: DirectIdTabProps) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 py-2">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="bj-id" className="text-sm font-medium">
-          BJ 아이디 또는 방송 주소
+          BJ 아이디 또는 방송·다시보기 주소
         </label>
         <Input
           id="bj-id"
@@ -46,7 +46,8 @@ export function DirectIdTab({ onSubmit, autoFocus = true }: DirectIdTabProps) {
           <p className="text-destructive text-xs">{error}</p>
         ) : (
           <p className="text-muted-foreground text-xs">
-            방송 페이지 주소를 붙여넣어도 자동으로 인식됩니다.
+            다시보기 주소(vod.sooplive.com/player/…)를 넣으면 다시보기를
+            재생합니다.
           </p>
         )}
       </div>
