@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import type { PanelLiveState } from "@/domains/multiview/hooks/use-panel-live-status";
 import { useSoopMobileEmbed } from "@/domains/multiview/hooks/use-soop-mobile-embed";
 import type { Panel } from "@/domains/multiview/types";
 import { buildWatchUrl } from "@/domains/multiview/utils/embed-url";
 import { PanelControlBar } from "./panel-control-bar";
 import { PanelEmptyState } from "./panel-empty-state";
+import PanelOfflineNotice from "./panel-offline-notice";
 import { PanelPlayer } from "./panel-player";
 
 interface PanelSlotProps {
@@ -17,6 +19,11 @@ interface PanelSlotProps {
   onRemove: () => void;
   onToggleChat: () => void;
   onPromote?: () => void;
+  live?: PanelLiveState;
+  /** 목록에서 빠진 칸에 권할 때 뺄 BJ(소문자). 다른 칸에 이미 띄운 방송이다. */
+  occupiedIds: string[];
+  /** 권한 방송으로 이 칸을 바꾼다 */
+  onReplace: (bjId: string) => void;
 }
 
 export function PanelSlot({
@@ -28,8 +35,13 @@ export function PanelSlot({
   onRemove,
   onToggleChat,
   onPromote,
+  live,
+  occupiedIds,
+  onReplace,
 }: PanelSlotProps) {
   const [reloadNonce, setReloadNonce] = useState(0);
+  // 닫은 안내는 같은 BJ 동안만 숨긴다. 칸에 다른 방송을 넣으면 다시 뜬다
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const soopMobile = useSoopMobileEmbed();
 
   return (
@@ -49,12 +61,21 @@ export function PanelSlot({
             onRemove={onRemove}
             onPromote={onPromote}
             chatUrl={soopMobile ? buildWatchUrl(panel.bjId) : undefined}
+            live={live?.offline ? undefined : live?.status}
           />
           <PanelPlayer
             bjId={panel.bjId}
             options={panel.options}
             reloadNonce={reloadNonce}
           />
+          {live?.offline && dismissedFor !== panel.bjId ? (
+            <PanelOfflineNotice
+              categoryNo={live.status?.categoryNo}
+              excludeIds={occupiedIds}
+              onPick={onReplace}
+              onDismiss={() => setDismissedFor(panel.bjId)}
+            />
+          ) : null}
         </>
       ) : (
         <PanelEmptyState

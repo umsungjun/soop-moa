@@ -9,8 +9,9 @@ import {
   getValidAccessToken,
   isAuthenticated,
 } from "@/lib/session/helpers";
-import { getBroadList, getStationInfo } from "@/lib/soop/client";
+import { getStationInfo } from "@/lib/soop/client";
 import { SOOP_STATION_BASE } from "@/lib/soop/endpoints";
+import { getLiveIndex } from "@/lib/soop/live-index";
 import { formatRelativeTime } from "@/utils/format";
 
 export const dynamic = "force-dynamic";
@@ -58,15 +59,13 @@ export default async function MePage() {
     // fall back to cached session info
   }
 
-  // 현재 라이브 여부(best-effort): 인기 방송 목록에 본인이 있으면 방송 중으로 표시한다.
-  // 목록에 없을 때는 "오프라인"으로 단정하지 않고 배지를 숨긴다(상위 페이지 미등장 = false negative 가능).
+  // 색인은 최대 2분 늦으므로 막 켠 방송은 잠시 배지가 없을 수 있다
   let isLive = false;
   if (userId) {
     try {
-      const list = await getBroadList({ orderType: "view_cnt" });
-      isLive = list.some((b) => b.bjId === userId);
+      isLive = Boolean((await getLiveIndex()).live[userId.toLowerCase()]);
     } catch {
-      // ignore — 라이브 여부는 부가 정보라 실패해도 무시
+      // 라이브 여부는 부가 정보라 실패해도 무시
     }
   }
 
