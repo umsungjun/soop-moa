@@ -5,6 +5,7 @@ import type { PanelLiveState } from "@/domains/multiview/hooks/use-panel-live-st
 import { useSoopMobileEmbed } from "@/domains/multiview/hooks/use-soop-mobile-embed";
 import type { Panel } from "@/domains/multiview/types";
 import { buildWatchUrl } from "@/domains/multiview/utils/embed-url";
+import { toggleFavorite, useFavorites } from "@/hooks/use-favorites";
 import { PanelControlBar } from "./panel-control-bar";
 import { PanelEmptyState } from "./panel-empty-state";
 import PanelOfflineNotice from "./panel-offline-notice";
@@ -43,6 +44,13 @@ export function PanelSlot({
   // 닫은 안내는 같은 BJ 동안만 숨긴다. 칸에 다른 방송을 넣으면 다시 뜬다
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const soopMobile = useSoopMobileEmbed();
+  const favorites = useFavorites();
+  const favorite = favorites.some((f) => f.bjId === panel.bjId?.toLowerCase());
+  // 꺼진 방송은 닉을 모르니 아이디로 담는다
+  const toggleFav = () => {
+    if (panel.bjId)
+      toggleFavorite(panel.bjId, live?.status?.bjNick ?? panel.bjId);
+  };
 
   return (
     // 포커스는 키보드 단축키(C·Delete)의 대상 패널을 정하는 데만 쓰고, 플레이어 위에 파란 테두리를 그리지 않는다. 상태는 data-focused로만 남긴다.
@@ -62,6 +70,8 @@ export function PanelSlot({
             onPromote={onPromote}
             chatUrl={soopMobile ? buildWatchUrl(panel.bjId) : undefined}
             live={live?.offline ? undefined : live?.status}
+            favorite={favorite}
+            onToggleFavorite={toggleFav}
           />
           <PanelPlayer
             bjId={panel.bjId}

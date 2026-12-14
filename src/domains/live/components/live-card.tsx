@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { Plus, Radio, User, Users } from "lucide-react";
+import { Plus, Radio, Star, User, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { LiveBroadcast } from "@/domains/live/types";
+import { toggleFavorite } from "@/hooks/use-favorites";
 import { cn } from "@/lib/utils";
 import { formatViewerCount } from "@/utils/format";
 
@@ -13,9 +14,16 @@ interface LiveCardProps {
   onSelect?: (broadcast: LiveBroadcast) => void;
   /** Link target when not in select mode. Defaults to a fresh multiview. */
   href?: string;
+  /** 넘기면 별표를 그린다. 서버에서 그리는 랜딩은 즐겨찾기를 읽을 수 없어 넘기지 않는다. */
+  favorite?: boolean;
 }
 
-export function LiveCard({ broadcast, onSelect, href }: LiveCardProps) {
+export function LiveCard({
+  broadcast,
+  onSelect,
+  href,
+  favorite,
+}: LiveCardProps) {
   const link = href ?? `/multiview?v=${encodeURIComponent(broadcast.bjId)}`;
 
   const inner = (
@@ -97,24 +105,47 @@ export function LiveCard({ broadcast, onSelect, href }: LiveCardProps) {
   );
 
   const className = cn(
-    "group bg-card ring-border focus-visible:ring-ring/60 flex flex-col overflow-hidden rounded-xl text-left ring-1 transition-all duration-200 hover:-translate-y-0.5 hover:ring-primary/50 focus-visible:ring-2 focus-visible:outline-none",
+    "group bg-card ring-border focus-visible:ring-ring/60 flex flex-1 flex-col overflow-hidden rounded-xl text-left ring-1 transition-all duration-200 hover:ring-primary/50 focus-visible:ring-2 focus-visible:outline-none",
   );
 
-  if (onSelect) {
-    return (
-      <button
-        type="button"
-        className={className}
-        onClick={() => onSelect(broadcast)}
-      >
-        {inner}
-      </button>
-    );
-  }
-
   return (
-    <a href={link} className={className}>
-      {inner}
-    </a>
+    // 별표는 카드(button·a) 안에 둘 수 없어 형제로 겹친다. 별표가 카드와 함께 떠오르도록 이동은 바깥에 건다
+    <div className="group/card relative flex flex-col transition-transform duration-200 hover:-translate-y-0.5">
+      {onSelect ? (
+        <button
+          type="button"
+          className={className}
+          onClick={() => onSelect(broadcast)}
+        >
+          {inner}
+        </button>
+      ) : (
+        <a href={link} className={className}>
+          {inner}
+        </a>
+      )}
+      {favorite === undefined ? null : (
+        <button
+          type="button"
+          aria-pressed={favorite}
+          aria-label={favorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 담기"}
+          title={favorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 담기"}
+          onClick={() => toggleFavorite(broadcast.bjId, broadcast.bjNick)}
+          className={cn(
+            "absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition-opacity hover:bg-black/75 focus-visible:opacity-100",
+            // 담은 카드는 늘 보이고, 나머지는 마우스를 올렸을 때만 보인다. 터치 기기는 늘 보인다
+            !favorite &&
+              "pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100",
+          )}
+        >
+          <Star
+            className={cn(
+              "size-4",
+              favorite && "fill-yellow-400 text-yellow-400",
+            )}
+          />
+        </button>
+      )}
+    </div>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import Icon3D from "@/components/ui/icon-3d";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { LiveBroadcast } from "@/domains/live/types";
+import { useFavorites } from "@/hooks/use-favorites";
 import { LiveCard } from "./live-card";
 
 interface LiveGridProps {
@@ -44,6 +46,12 @@ export function LiveGrid({
   onSelect,
 }: LiveGridProps) {
   const grid = dense ? GRID_DENSE : GRID_PAGE;
+  // 카드마다 저장소를 구독하지 않도록 목록에서 한 번 읽는다
+  const favorites = useFavorites();
+  const favoriteIds = useMemo(
+    () => new Set(favorites.map((f) => f.bjId)),
+    [favorites],
+  );
 
   if (isLoading) {
     return (
@@ -74,6 +82,7 @@ export function LiveGrid({
             key={`${b.bjId}-${b.broadNo}`}
             broadcast={b}
             onSelect={onSelect}
+            favorite={favoriteIds.has(b.bjId.toLowerCase())}
           />
         ))}
         {isFetchingNextPage

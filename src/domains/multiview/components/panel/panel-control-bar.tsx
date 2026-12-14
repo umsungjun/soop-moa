@@ -9,6 +9,7 @@ import {
   MessageSquareOff,
   MessageSquareShare,
   RefreshCw,
+  Star,
   X,
 } from "lucide-react";
 import type { PanelOptions } from "@/domains/multiview/types";
@@ -27,6 +28,8 @@ interface PanelControlBarProps {
   chatUrl?: string;
   /** 컨트롤 아래에 한 줄로 보여 줄 방송 정보 */
   live?: LiveStatus;
+  favorite: boolean;
+  onToggleFavorite: () => void;
 }
 
 // 버튼을 키워 터치/클릭하기 쉽게 한다(size-9 + svg size-5).
@@ -98,6 +101,8 @@ export function PanelControlBar({
   onPromote,
   chatUrl,
   live,
+  favorite,
+  onToggleFavorite,
 }: PanelControlBarProps) {
   // 컨트롤 접기 상태 — SOOP 플레이어를 가리지 않도록 작은 핸들로 접을 수 있다.
   const [collapsed, setCollapsed] = useState(false);
@@ -139,6 +144,14 @@ export function PanelControlBar({
                 {options.chat ? <MessageSquare /> : <MessageSquareOff />}
               </CtrlButton>
             )}
+            <CtrlButton
+              label={favorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 담기"}
+              onClick={onToggleFavorite}
+            >
+              <Star
+                className={cn(favorite && "fill-yellow-400 text-yellow-400")}
+              />
+            </CtrlButton>
             <CtrlButton label="새로고침" onClick={onReload}>
               <RefreshCw />
             </CtrlButton>
