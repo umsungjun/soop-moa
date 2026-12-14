@@ -26,6 +26,7 @@ export const getLiveIndex = unstable_cache(
     }
     return { updatedAt: Date.now(), live };
   },
+  // 캐시가 배포를 넘어 남을 수 있어 담는 모양을 바꾸면 키 이름도 바꾼다
   ["soop-live-index"],
   { revalidate: 120 },
 );
