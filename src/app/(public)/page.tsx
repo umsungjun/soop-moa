@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ArrowRight, Radio, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Icon3D, { type Icon3DName } from "@/components/ui/icon-3d";
+import AuthErrorToast from "@/domains/auth/components/auth-error-toast";
 import { LiveCard } from "@/domains/live/components/live-card";
 import type { LiveBroadcast } from "@/domains/live/types";
 import { getBroadList } from "@/lib/soop/client";
@@ -43,6 +45,10 @@ export default async function LandingPage() {
 
   return (
     <div className="relative overflow-hidden">
+      {/* 로그인 콜백은 실패하면 /?auth_error= 로 돌아온다. useSearchParams 때문에 Suspense 로 감싸야 ISR 이 유지된다 */}
+      <Suspense fallback={null}>
+        <AuthErrorToast />
+      </Suspense>
       {/* ambient glow */}
       <div
         aria-hidden
