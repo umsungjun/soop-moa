@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   CHANNEL_TALK_ENABLED,
@@ -8,6 +8,7 @@ import {
 } from "@/components/support/channel-talk";
 import { MAX_PANELS } from "@/domains/multiview/constants";
 import { useMultiviewState } from "@/domains/multiview/hooks/use-multiview-state";
+import { usePanelLiveStatus } from "@/domains/multiview/hooks/use-panel-live-status";
 import { useSoopMobileEmbed } from "@/domains/multiview/hooks/use-soop-mobile-embed";
 import type { Panel as PanelData } from "@/domains/multiview/types";
 import { getPresets, resolveLayout } from "@/domains/multiview/utils/layouts";
@@ -37,6 +38,8 @@ export function MultiviewView({ renderLiveList }: MultiviewViewProps) {
   const isWide = useMediaQuery("(min-width: 1280px)");
   const [sidebarPref, setSidebarPref] = useState<boolean | null>(null);
   const sidebarOpen = sidebarPref ?? isWide;
+  const liveById = usePanelLiveStatus(state?.panels.map((p) => p.bjId) ?? []);
+  const occupiedIds = useMemo(() => Object.keys(liveById), [liveById]);
 
   const openAddForPanel = useCallback((panelId: string) => {
     setTargetPanelId(panelId);
@@ -172,6 +175,9 @@ export function MultiviewView({ renderLiveList }: MultiviewViewProps) {
         onRequestAdd={() => openAddForPanel(panel.id)}
         onRemove={() => actions.removePanel(panel.id)}
         onToggleChat={() => toggleChat(panel.id)}
+        live={panel.bjId ? liveById[panel.bjId.toLowerCase()] : undefined}
+        occupiedIds={occupiedIds}
+        onReplace={(bjId) => actions.assignToPanel(panel.id, bjId)}
         // 모바일 세로 스택은 메인 칸이 없으므로 데스크톱의 메인 배치에서만 노출한다.
         onPromote={
           !isMobile && preset?.hasMain && mainId && panel.id !== mainId
@@ -180,7 +186,17 @@ export function MultiviewView({ renderLiveList }: MultiviewViewProps) {
         }
       />
     ),
-    [state, actions, openAddForPanel, isMobile, preset, mainId, toggleChat],
+    [
+      state,
+      actions,
+      openAddForPanel,
+      isMobile,
+      preset,
+      mainId,
+      toggleChat,
+      liveById,
+      occupiedIds,
+    ],
   );
 
   if (!state) {
