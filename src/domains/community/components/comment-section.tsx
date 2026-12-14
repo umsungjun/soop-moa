@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { LoginButton } from "@/domains/auth/components/login-button";
 import { useSession } from "@/domains/auth/hooks/use-session";
 import { useComments } from "../hooks/use-comments";
+import { useLiveAuthors } from "../hooks/use-live-authors";
 import CommentForm from "./comment-form";
 import CommentItem from "./comment-item";
 
@@ -19,6 +20,13 @@ export default function CommentSection({ postId }: CommentSectionProps) {
 
   // 화면상 댓글 수(대댓글 포함). tombstone도 포함되므로 글의 commentCount와 미세하게 다를 수 있다.
   const totalCount = comments.reduce((n, c) => n + 1 + c.replies.length, 0);
+  // 삭제된 댓글의 작성자는 표시하지 않으니 묻지 않는다
+  const liveIds = useLiveAuthors(
+    comments
+      .flatMap((c) => [c, ...c.replies])
+      .filter((c) => !c.isDeleted)
+      .map((c) => c.author.userId),
+  );
   // SOOP user_id 보강 실패(기본 이미지 등) 시 작성 불가 — 폼 대신 안내.
   const canWrite = isAuthenticated && !!user?.userId;
 
@@ -82,6 +90,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
               comment={comment}
               createComment={createComment}
               deleteComment={deleteComment}
+              liveIds={liveIds}
             />
           ))
         )}

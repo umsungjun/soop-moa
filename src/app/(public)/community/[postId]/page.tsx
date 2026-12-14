@@ -14,6 +14,7 @@ import { JsonLd } from "@/lib/seo/json-ld";
 import { breadcrumbList, SCHEMA_IDS } from "@/lib/seo/schema";
 import { getSession, isAuthenticated } from "@/lib/session/helpers";
 import { SOOP_STATION_BASE } from "@/lib/soop/endpoints";
+import { isBjLive } from "@/lib/soop/live-index";
 import { bjIdFromProfileImage } from "@/lib/soop/profile";
 import { getPost } from "@/lib/supabase/queries";
 
@@ -123,6 +124,9 @@ export default async function PostDetailPage({ params }: PageProps) {
     : undefined;
   const post = await getPost(postId, viewerId);
   if (!post) notFound();
+  const authorLive = post.isDeleted
+    ? false
+    : await isBjLive(post.author.userId);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -153,6 +157,7 @@ export default async function PostDetailPage({ params }: PageProps) {
             author={post.author}
             createdAt={post.createdAt}
             className="mt-3"
+            live={authorLive}
           />
           <div className="border-border/60 mt-5 border-t pt-5 text-[0.95rem] leading-relaxed break-words whitespace-pre-wrap">
             <LinkifiedText text={post.body} />
