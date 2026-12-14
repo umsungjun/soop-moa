@@ -7,15 +7,19 @@ import { fetchBroadListPage } from "@/utils/broad-list";
 interface UseLiveListParams {
   category?: string;
   order?: SortType;
+  /** 즐겨찾기 화면처럼 목록을 안 그릴 때 30초 갱신까지 멈춘다 */
+  enabled?: boolean;
 }
 
 export function useLiveList({
   category,
   order = "view_cnt",
+  enabled = true,
 }: UseLiveListParams = {}) {
   const query = useInfiniteQuery({
     queryKey: ["live-list", category ?? null, order],
     initialPageParam: 1,
+    enabled,
     // 쿼리가 취소되면(카테고리·정렬 변경 등) 진행 중인 네트워크 요청도 함께 중단한다.
     queryFn: ({ pageParam, signal }) =>
       fetchBroadListPage({ category, order, page: pageParam }, signal),

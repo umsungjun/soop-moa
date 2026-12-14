@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Flame, Loader2Icon, Search } from "lucide-react";
+import { Clock, Flame, Loader2Icon, Search, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useLiveList } from "@/domains/live/hooks/use-live-list";
 import type { LiveBroadcast, SortType } from "@/domains/live/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { CategoryFilter } from "./category-filter";
+import FavoritesView from "./favorites-view";
 import { LiveGrid } from "./live-grid";
 
 // 검색 모드 자동 로드 한도. SOOP 목록 API에 텍스트 검색이 없어 받아온 페이지 안에서만 필터링하므로, 결과가 부족하면 다음 페이지를 이어서 받되 검색어 하나당 이 페이지 수까지만 자동으로 받는다. 그 뒤는 사용자가 버튼으로 이어서 불러온다.
@@ -32,13 +33,14 @@ export function LiveBrowser({
   const [category, setCategory] = useState<string | undefined>();
   const [order, setOrder] = useState<SortType>("view_cnt");
   const [search, setSearch] = useState("");
+  const [favoritesMode, setFavoritesMode] = useState(false);
   const {
     broadcasts,
     isLoading,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useLiveList({ category, order });
+  } = useLiveList({ category, order, enabled: !favoritesMode });
 
   // SOOP 목록 API는 텍스트 검색을 지원하지 않으므로, 이미 불러온 방송을 BJ 닉네임·제목·아이디 기준으로 클라이언트 측에서 필터링한다.
   // 필터링은 입력 즉시 반영하고(가벼움), 추가 페이지 로드 판단은 300ms 디바운스한다(키 입력마다 API를 부르지 않도록).
@@ -65,12 +67,14 @@ export function LiveBrowser({
     autoLoadedRef.current = 0;
   }, [debouncedQ]);
   useEffect(() => {
-    if (!debouncedQ || !hasNextPage || isFetchingNextPage) return;
+    if (favoritesMode || !debouncedQ || !hasNextPage || isFetchingNextPage)
+      return;
     if (filtered.length >= SEARCH_ENOUGH_MATCHES) return;
     if (autoLoadedRef.current >= SEARCH_AUTO_LOAD_PAGES) return;
     autoLoadedRef.current += 1;
     fetchNextPage({ cancelRefetch: false });
   }, [
+    favoritesMode,
     debouncedQ,
     filtered.length,
     hasNextPage,
@@ -83,7 +87,7 @@ export function LiveBrowser({
   const sentinelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasNextPage || searching) return;
+    if (!el || !hasNextPage || searching || favoritesMode) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !isFetchingNextPage)
@@ -93,7 +97,13 @@ export function LiveBrowser({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, searching]);
+  }, [
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    searching,
+    favoritesMode,
+  ]);
 
   // "더 많은 방송에서 검색" — 자동 로드 카운터를 되돌려 한 묶음(최대 SEARCH_AUTO_LOAD_PAGES)을 더 이어서 받는다.
   function loadMoreForSearch() {
@@ -137,67 +147,91 @@ export function LiveBrowser({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CategoryFilter value={category} onChange={setCategory} />
-          <div className="bg-card ring-border flex shrink-0 gap-1 rounded-xl p-1 ring-1">
+          {favoritesMode ? (
+            <span />
+          ) : (
+            <CategoryFilter value={category} onChange={setCategory} />
+          )}
+          <div className="bg-card ring-border flex shrink-0 gap-1 self-start rounded-xl p-1 ring-1 sm:self-auto">
             <button
               type="button"
-              className={sortBtn(order === "view_cnt")}
-              onClick={() => setOrder("view_cnt")}
+              className={sortBtn(!favoritesMode && order === "view_cnt")}
+              onClick={() => {
+                setFavoritesMode(false);
+                setOrder("view_cnt");
+              }}
             >
               <Flame className="size-3.5" />
               인기순
             </button>
             <button
               type="button"
-              className={sortBtn(order === "broad_start")}
-              onClick={() => setOrder("broad_start")}
+              className={sortBtn(!favoritesMode && order === "broad_start")}
+              onClick={() => {
+                setFavoritesMode(false);
+                setOrder("broad_start");
+              }}
             >
               <Clock className="size-3.5" />
               최신순
+            </button>
+            <button
+              type="button"
+              className={sortBtn(favoritesMode)}
+              onClick={() => setFavoritesMode(true)}
+            >
+              <Star className="size-3.5" />
+              즐겨찾기
             </button>
           </div>
         </div>
       </div>
 
-      {/* 검색 중에는 다음 페이지 스켈레톤 카드를 붙이지 않고 아래 상태 줄로 대신한다. */}
-      <LiveGrid
-        broadcasts={filtered}
-        isLoading={isLoading}
-        isFetchingNextPage={!searching && isFetchingNextPage}
-        emptyMessage={emptyMessage}
-        dense={dense}
-        onSelect={onSelect}
-      />
+      {favoritesMode ? (
+        <FavoritesView query={q} onSelect={onSelect} dense={dense} />
+      ) : (
+        <>
+          {/* 검색 중에는 다음 페이지 스켈레톤 카드를 붙이지 않고 아래 상태 줄로 대신한다. */}
+          <LiveGrid
+            broadcasts={filtered}
+            isLoading={isLoading}
+            isFetchingNextPage={!searching && isFetchingNextPage}
+            emptyMessage={emptyMessage}
+            dense={dense}
+            onSelect={onSelect}
+          />
 
-      {/* 검색 모드 상태 줄 — 진행 상황을 한 줄로 보여주고, 자동 로드 한도 이후에는 버튼으로 이어서 불러온다. 빈 상태가 이미 "찾는 중"을 표시할 때는 중복이라 숨긴다. */}
-      {searching &&
-      !isLoading &&
-      !(filtered.length === 0 && isFetchingNextPage) ? (
-        <div className="text-muted-foreground flex items-center justify-center gap-1.5 py-3 text-xs">
-          {isFetchingNextPage ? (
-            <>
-              <Loader2Icon className="size-3.5 animate-spin" />
-              <span>더 많은 방송에서 찾는 중…</span>
-            </>
-          ) : hasNextPage ? (
-            <button
-              type="button"
-              onClick={loadMoreForSearch}
-              className="hover:text-foreground underline underline-offset-4"
-            >
-              불러온 {broadcasts.length}개 중 {filtered.length}개 일치 · 더 많은
-              방송에서 검색
-            </button>
-          ) : (
-            <span>
-              전체 {broadcasts.length}개 중 {filtered.length}개 일치
-            </span>
-          )}
-        </div>
-      ) : null}
+          {/* 검색 모드 상태 줄 — 진행 상황을 한 줄로 보여주고, 자동 로드 한도 이후에는 버튼으로 이어서 불러온다. 빈 상태가 이미 "찾는 중"을 표시할 때는 중복이라 숨긴다. */}
+          {searching &&
+          !isLoading &&
+          !(filtered.length === 0 && isFetchingNextPage) ? (
+            <div className="text-muted-foreground flex items-center justify-center gap-1.5 py-3 text-xs">
+              {isFetchingNextPage ? (
+                <>
+                  <Loader2Icon className="size-3.5 animate-spin" />
+                  <span>더 많은 방송에서 찾는 중…</span>
+                </>
+              ) : hasNextPage ? (
+                <button
+                  type="button"
+                  onClick={loadMoreForSearch}
+                  className="hover:text-foreground underline underline-offset-4"
+                >
+                  불러온 {broadcasts.length}개 중 {filtered.length}개 일치 · 더
+                  많은 방송에서 검색
+                </button>
+              ) : (
+                <span>
+                  전체 {broadcasts.length}개 중 {filtered.length}개 일치
+                </span>
+              )}
+            </div>
+          ) : null}
 
-      {/* 무한 스크롤 트리거 — 마지막 카드 아래에 위치 */}
-      <div ref={sentinelRef} aria-hidden className="h-1" />
+          {/* 무한 스크롤 트리거 — 마지막 카드 아래에 위치 */}
+          <div ref={sentinelRef} aria-hidden className="h-1" />
+        </>
+      )}
     </div>
   );
 }

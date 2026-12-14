@@ -13,3 +13,6 @@ export const SOOP_PLAY_BASE = "https://play.sooplive.com";
 
 /** SOOP 방송국(채널) 페이지 — `${SOOP_STATION_BASE}/{userId}`. */
 export const SOOP_STATION_BASE = "https://www.sooplive.com/station";
+
+/** /api/soop/live-status 가 한 번에 받는 BJ 수. 즐겨찾기 상한도 이 값이라 즐겨찾기 전체를 한 번에 묻는다. */
+export const LIVE_STATUS_MAX_IDS = 50;
