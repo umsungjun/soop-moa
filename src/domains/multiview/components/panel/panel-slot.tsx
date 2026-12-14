@@ -5,7 +5,9 @@ import type { PanelLiveState } from "@/domains/multiview/hooks/use-panel-live-st
 import { useSoopMobileEmbed } from "@/domains/multiview/hooks/use-soop-mobile-embed";
 import type { Panel } from "@/domains/multiview/types";
 import { buildWatchUrl } from "@/domains/multiview/utils/embed-url";
+import { vodIdFromKey } from "@/domains/multiview/utils/stream-key";
 import { toggleFavorite, useFavorites } from "@/hooks/use-favorites";
+import { buildVodWatchUrl } from "@/lib/soop/vod";
 import { PanelControlBar } from "./panel-control-bar";
 import { PanelEmptyState } from "./panel-empty-state";
 import PanelOfflineNotice from "./panel-offline-notice";
@@ -45,12 +47,21 @@ export function PanelSlot({
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const soopMobile = useSoopMobileEmbed();
   const favorites = useFavorites();
+  const vodId = panel.bjId ? vodIdFromKey(panel.bjId) : null;
   const favorite = favorites.some((f) => f.bjId === panel.bjId?.toLowerCase());
   // 꺼진 방송은 닉을 모르니 아이디로 담는다
   const toggleFav = () => {
     if (panel.bjId)
       toggleFavorite(panel.bjId, live?.status?.bjNick ?? panel.bjId);
   };
+  // 모바일 임베드엔 채팅이 없어 SOOP 페이지로 보낸다
+  const chatUrl = !soopMobile
+    ? undefined
+    : vodId
+      ? buildVodWatchUrl(vodId)
+      : panel.bjId
+        ? buildWatchUrl(panel.bjId)
+        : undefined;
 
   return (
     // 포커스는 키보드 단축키(C·Delete)의 대상 패널을 정하는 데만 쓰고, 플레이어 위에 파란 테두리를 그리지 않는다. 상태는 data-focused로만 남긴다.
@@ -68,10 +79,10 @@ export function PanelSlot({
             onReload={() => setReloadNonce((n) => n + 1)}
             onRemove={onRemove}
             onPromote={onPromote}
-            chatUrl={soopMobile ? buildWatchUrl(panel.bjId) : undefined}
+            chatUrl={chatUrl}
             live={live?.offline ? undefined : live?.status}
-            favorite={favorite}
-            onToggleFavorite={toggleFav}
+            favorite={vodId ? undefined : favorite}
+            onToggleFavorite={vodId ? undefined : toggleFav}
           />
           <PanelPlayer
             bjId={panel.bjId}
