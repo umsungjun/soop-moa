@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import AuthorBadge from "./author-badge";
 import CommentForm from "./comment-form";
 import LinkifiedText from "./linkified-text";
+import VodEmbeds from "./vod-embeds";
 
 interface CommentItemProps {
   comment: CommunityComment;
@@ -72,6 +73,7 @@ export default function CommentItem({
             <p className="mt-1.5 text-sm break-words whitespace-pre-wrap">
               <LinkifiedText text={comment.body} />
             </p>
+            <VodEmbeds text={comment.body} max={1} />
             {showReplyButton ? (
               <Button
                 variant="ghost"
