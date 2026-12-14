@@ -11,7 +11,7 @@ import {
 } from "@/lib/session/helpers";
 import { getStationInfo } from "@/lib/soop/client";
 import { SOOP_STATION_BASE } from "@/lib/soop/endpoints";
-import { getLiveIndex } from "@/lib/soop/live-index";
+import { isBjLive } from "@/lib/soop/live-index";
 import { formatRelativeTime } from "@/utils/format";
 
 export const dynamic = "force-dynamic";
@@ -59,15 +59,7 @@ export default async function MePage() {
     // fall back to cached session info
   }
 
-  // 색인은 최대 2분 늦으므로 막 켠 방송은 잠시 배지가 없을 수 있다
-  let isLive = false;
-  if (userId) {
-    try {
-      isLive = Boolean((await getLiveIndex()).live[userId.toLowerCase()]);
-    } catch {
-      // 라이브 여부는 부가 정보라 실패해도 무시
-    }
-  }
+  const isLive = userId ? await isBjLive(userId) : false;
 
   const channelUrl = userId
     ? `${SOOP_STATION_BASE}/${encodeURIComponent(userId)}`

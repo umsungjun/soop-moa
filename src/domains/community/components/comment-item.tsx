@@ -18,6 +18,8 @@ interface CommentItemProps {
     parentId?: string | null;
   }) => Promise<boolean>;
   deleteComment: (commentId: string) => void;
+  /** 방송 중인 작성자(소문자 SOOP id) */
+  liveIds: Set<string>;
   isReply?: boolean;
 }
 
@@ -26,6 +28,7 @@ export default function CommentItem({
   comment,
   createComment,
   deleteComment,
+  liveIds,
   isReply = false,
 }: CommentItemProps) {
   const { user, isAuthenticated, isLoading } = useSession();
@@ -58,6 +61,7 @@ export default function CommentItem({
               <AuthorBadge
                 author={comment.author}
                 createdAt={comment.createdAt}
+                live={liveIds.has(comment.author.userId.toLowerCase())}
               />
               {isOwn ? (
                 <Button
@@ -117,6 +121,7 @@ export default function CommentItem({
               comment={reply}
               createComment={createComment}
               deleteComment={deleteComment}
+              liveIds={liveIds}
               isReply
             />
           ))}

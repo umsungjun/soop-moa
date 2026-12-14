@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLiveAuthors } from "../hooks/use-live-authors";
 import { usePosts } from "../hooks/use-posts";
 import type { CommunityPostSummary, PostListResponse } from "../types";
 import EmptyState from "./empty-state";
@@ -27,6 +28,11 @@ export default function PostList({
   } = usePosts(initialFirstPage);
   const pinnedIds = new Set(pinned.map((p) => p.id));
   const posts = allPosts.filter((p) => !pinnedIds.has(p.id));
+  const liveIds = useLiveAuthors(
+    [...pinned, ...posts].map((p) => p.author.userId),
+  );
+  const isLive = (post: CommunityPostSummary) =>
+    liveIds.has(post.author.userId.toLowerCase());
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,7 +59,7 @@ export default function PostList({
         <ul className="mb-3 flex flex-col gap-3">
           {pinned.map((post) => (
             <li key={post.id}>
-              <PostCard post={post} pinned />
+              <PostCard post={post} pinned authorLive={isLive(post)} />
             </li>
           ))}
         </ul>
@@ -61,7 +67,7 @@ export default function PostList({
       <ul className="flex flex-col gap-3">
         {posts.map((post) => (
           <li key={post.id}>
-            <PostCard post={post} />
+            <PostCard post={post} authorLive={isLive(post)} />
           </li>
         ))}
       </ul>

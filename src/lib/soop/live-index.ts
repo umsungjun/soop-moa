@@ -37,3 +37,12 @@ export const withImages = (s: LiveStatus): LiveBroadcast => ({
   thumbnail: `https://liveimg.sooplive.com/m/${s.broadNo}`,
   profileImage: `https://profile.img.sooplive.com/LOGO/${s.bjId.slice(0, 2)}/${s.bjId}/${s.bjId}.jpg`,
 });
+
+/** 지금 방송 중인지. 색인이 최대 2분 늦고, 실패하면 부가 정보라 false로 둔다. */
+export const isBjLive = async (bjId: string): Promise<boolean> => {
+  try {
+    return Boolean((await getLiveIndex()).live[bjId.toLowerCase()]);
+  } catch {
+    return false;
+  }
+};
