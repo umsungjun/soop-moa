@@ -56,21 +56,19 @@ export interface LiveBroadcast {
   locked: boolean;
 }
 
-/** 라이브 인덱스 한 칸. 목록 전체를 캐시에 담으므로 썸네일·프로필 주소는 뺐다. */
-export interface LiveStatus {
-  bjId: string;
-  bjNick: string;
-  broadNo: string;
-  title: string;
-  categoryNo?: string;
-  viewerCount: number;
-  startedAt?: string;
-}
+/** 라이브 색인 한 칸. 목록 전체를 캐시에 담으므로 bjId·broadNo로 다시 만들 수 있는 이미지 주소는 뺐다. */
+export type LiveStatus = Omit<LiveBroadcast, "thumbnail" | "profileImage">;
 
-/** 방송 중인 BJ 전체(키는 소문자 bjId). /api/soop/live-status 는 요청한 id만 걸러 같은 모양으로 돌려준다. */
+/** 방송 중인 BJ 전체(키는 소문자 bjId). */
 export interface LiveIndex {
   updatedAt: number;
   live: Record<string, LiveStatus>;
+}
+
+/** GET /api/soop/live-status 응답. 요청한 id 중 방송 중인 것만 담기고, 이미지 주소를 다시 붙인다. */
+export interface LiveStatusResponse {
+  updatedAt: number;
+  live: Record<string, LiveBroadcast>;
 }
 
 export interface Category {

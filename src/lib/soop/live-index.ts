@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { getAllBroadcasts } from "./client";
-import type { LiveIndex, LiveStatus } from "./types";
+import type { LiveBroadcast, LiveIndex, LiveStatus } from "./types";
 
 /**
  * 방송 중인 BJ 전체를 bjId로 찾는 색인. 한 번 모으는 데 SOOP 호출이 30번 넘게 들어 2분에 한 번만 만든다.
@@ -20,6 +20,8 @@ export const getLiveIndex = unstable_cache(
         categoryNo: b.categoryNo,
         viewerCount: b.viewerCount,
         startedAt: b.startedAt,
+        adult: b.adult,
+        locked: b.locked,
       };
     }
     return { updatedAt: Date.now(), live };
@@ -27,3 +29,10 @@ export const getLiveIndex = unstable_cache(
   ["soop-live-index"],
   { revalidate: 120 },
 );
+
+// 2026-12-14 방송 1,844건 전부 이 규칙과 같았다. 프로필 주소는 lib/soop/profile.ts 가 거꾸로 읽는 경로이기도 하다
+export const withImages = (s: LiveStatus): LiveBroadcast => ({
+  ...s,
+  thumbnail: `https://liveimg.sooplive.com/m/${s.broadNo}`,
+  profileImage: `https://profile.img.sooplive.com/LOGO/${s.bjId.slice(0, 2)}/${s.bjId}/${s.bjId}.jpg`,
+});
