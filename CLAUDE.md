@@ -77,10 +77,15 @@ Feature code lives under `src/domains/{auth,community,live,multiview}`, each sel
 
 ### Favorites
 
-- localStorage(`soop-moa:favorites:v1`) 전용. `src/hooks/use-favorites.ts`의 `useFavorites`(useSyncExternalStore, 다른 탭도 따라옴)와 `toggleFavorite`이 유일한 입구다. 꺼진 BJ는 닉을 알 수 없어 담을 때의 닉을 함께 저장한다. 상한은 `LIVE_STATUS_MAX_IDS`(50)라 즐겨찾기 전체를 live-status 한 번으로 묻는다. 로그인 동기화는 #28(스코프 승인) 이후 #33에서 한다.
+- localStorage(`soop-moa:favorites:v1`) 전용. `src/hooks/use-favorites.ts`의 `useFavorites`와 `toggleFavorite`이 유일한 입구다. localStorage 값을 화면에 묶을 때는 `src/utils/local-store.ts`의 `createLocalStore`(useSyncExternalStore용 read·write·subscribe, 다른 탭도 따라옴)를 쓴다. 꺼진 BJ는 닉을 알 수 없어 담을 때의 닉을 함께 저장한다. 상한은 `LIVE_STATUS_MAX_IDS`(50)라 즐겨찾기 전체를 live-status 한 번으로 묻는다. 로그인 동기화는 #28(스코프 승인) 이후 #33에서 한다.
 - 별표: 라이브 카드(`LiveGrid`가 한 번 읽어 `favorite`으로 내림, 서버에서 그리는 랜딩 카드는 별표 없음)와 멀티뷰 칸 컨트롤.
 - `LiveBrowser`의 "즐겨찾기" 모드(`FavoritesView`)가 방송 중인 사람을 시청자 순으로 위에, 꺼진 사람을 아래에 둔다. 이때 `useLiveList`는 `enabled: false`로 30초 갱신까지 멈춘다. "새 멀티뷰로"는 시청자 많은 4명을 `/multiview?v=` 링크로 연다.
 - **방송 시작 알림**: `FavoriteLiveAlerts`를 루트 레이아웃에 한 번 둔다. 알림을 켰을 때만(`soop-moa:favorites:alerts` + 권한 granted) 탭이 뒤에 있어도 1분마다 묻고, 이전 스냅샷에 없던 `broadNo`만 울린다. 켠 직후와 방금 담은 BJ는 이미 켜져 있던 방송이라 울리지 않는다.
+
+### Live filters
+
+- 라이브 목록의 거르기 메뉴(`live-filter-menu.tsx`)로 19세·비밀번호 방송을 숨긴다. 비밀번호 방송은 기본으로 숨긴다(`soop-moa:live:filters`). 즐겨찾기 화면은 직접 고른 것이라 거르지 않는다.
+- **SOOP 앱 단위 필터**: `filter/streamer|category|keyword`에 등록한 항목은 이 앱의 `broad/list` 응답에서 빠지고, SOOP가 등록한 항목(type 2)도 함께 빠진다. 등록·삭제·조회에 client_secret이 필요해 관리 화면 없이 `node --env-file=.env.local scripts/soop-filter.mjs <list|add|remove> <type> [값] [사유]`로 운영자가 직접 돌린다. 키워드는 20자, 이모지 불가.
 
 ### UI & styling
 
