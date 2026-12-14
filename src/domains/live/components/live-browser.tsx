@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock, Flame, Loader2Icon, Search, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useLiveFilters } from "@/domains/live/hooks/use-live-filters";
 import { useLiveList } from "@/domains/live/hooks/use-live-list";
 import type { LiveBroadcast, SortType } from "@/domains/live/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { CategoryFilter } from "./category-filter";
 import FavoritesView from "./favorites-view";
+import LiveFilterMenu from "./live-filter-menu";
 import { LiveGrid } from "./live-grid";
 
 // 검색 모드 자동 로드 한도. SOOP 목록 API에 텍스트 검색이 없어 받아온 페이지 안에서만 필터링하므로, 결과가 부족하면 다음 페이지를 이어서 받되 검색어 하나당 이 페이지 수까지만 자동으로 받는다. 그 뒤는 사용자가 버튼으로 이어서 불러온다.
@@ -48,16 +50,19 @@ export function LiveBrowser({
   const debouncedQ = useDebouncedValue(q, 300);
   const searching = q.length > 0;
 
+  const { hideAdult, hideLocked } = useLiveFilters();
   const filtered = useMemo(
     () =>
-      q
-        ? broadcasts.filter((b) =>
+      broadcasts.filter(
+        (b) =>
+          !(hideAdult && b.adult) &&
+          !(hideLocked && b.locked) &&
+          (!q ||
             [b.bjNick, b.title, b.bjId].some((s) =>
               s?.toLowerCase().includes(q),
-            ),
-          )
-        : broadcasts,
-    [broadcasts, q],
+            )),
+      ),
+    [broadcasts, q, hideAdult, hideLocked],
   );
 
   // 검색 모드 자동 로드 — 결과가 부족하면 다음 페이지를 이어서 받되, 검색어당 한도를 두어 API 연쇄 호출을 막는다.
@@ -135,15 +140,18 @@ export function LiveBrowser({
           stickyHeader && "bg-background sticky top-0 z-20 pt-3",
         )}
       >
-        <div className="relative">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-          <Input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="BJ 닉네임·제목·아이디로 검색"
-            className="pl-9"
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="BJ 닉네임·제목·아이디로 검색"
+              className="pl-9"
+            />
+          </div>
+          {favoritesMode ? null : <LiveFilterMenu />}
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

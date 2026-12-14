@@ -3,9 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { LIVE_STATUS_MAX_IDS } from "@/lib/soop/endpoints";
+import { createLocalStore } from "@/utils/local-store";
 
-const LS_KEY = "soop-moa:favorites:v1";
-const EVT = "soop-moa:favorites";
 const MAX_FAVORITES = LIVE_STATUS_MAX_IDS;
 
 export interface Favorite {
@@ -17,8 +16,6 @@ export interface Favorite {
 }
 
 const EMPTY: Favorite[] = [];
-let cachedRaw: string | null = null;
-let cached: Favorite[] = EMPTY;
 
 const isFavorite = (v: unknown): v is Favorite =>
   typeof v === "object" &&
@@ -26,37 +23,22 @@ const isFavorite = (v: unknown): v is Favorite =>
   typeof (v as Favorite).bjId === "string" &&
   typeof (v as Favorite).bjNick === "string";
 
-// useSyncExternalStore 는 매번 같은 참조를 받아야 하므로 원문이 같으면 파싱 결과를 재사용한다
-const read = (): Favorite[] => {
-  const raw = localStorage.getItem(LS_KEY);
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    try {
-      const parsed: unknown = raw ? JSON.parse(raw) : [];
-      cached = Array.isArray(parsed) ? parsed.filter(isFavorite) : EMPTY;
-    } catch {
-      cached = EMPTY;
-    }
+const store = createLocalStore("soop-moa:favorites:v1", (raw) => {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(isFavorite) : EMPTY;
+  } catch {
+    return EMPTY;
   }
-  return cached;
-};
-
-const subscribe = (onChange: () => void) => {
-  window.addEventListener(EVT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(EVT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-};
+});
 
 /** localStorage 즐겨찾기. 다른 탭에서 바꿔도 따라온다. 서버 스냅샷은 빈 목록이다. */
 export const useFavorites = (): Favorite[] =>
-  useSyncExternalStore(subscribe, read, () => EMPTY);
+  useSyncExternalStore(store.subscribe, store.read, () => EMPTY);
 
 export const toggleFavorite = (bjId: string, bjNick: string) => {
   const id = bjId.toLowerCase();
-  const list = read();
+  const list = store.read();
   const exists = list.some((f) => f.bjId === id);
   if (!exists && list.length >= MAX_FAVORITES) {
     toast.error(`즐겨찾기는 ${MAX_FAVORITES}명까지 담을 수 있어요`);
@@ -65,8 +47,7 @@ export const toggleFavorite = (bjId: string, bjNick: string) => {
   const next = exists
     ? list.filter((f) => f.bjId !== id)
     : [...list, { bjId: id, bjNick, addedAt: Date.now() }];
-  localStorage.setItem(LS_KEY, JSON.stringify(next));
-  window.dispatchEvent(new Event(EVT));
+  store.write(JSON.stringify(next));
   toast.success(
     exists
       ? `${bjNick} 님을 즐겨찾기에서 뺐어요`

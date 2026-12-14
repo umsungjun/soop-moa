@@ -2,39 +2,25 @@
 
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { createLocalStore } from "@/utils/local-store";
 
-const LS_KEY = "soop-moa:favorites:alerts";
-const EVT = "soop-moa:favorite-alerts";
+const store = createLocalStore(
+  "soop-moa:favorites:alerts",
+  (raw) => raw === "1",
+);
 
 /** unsupported: 알림 API 없음(iOS 사파리 탭 등). 서버 스냅샷도 이 값이라 하이드레이션 전에는 토글을 그리지 않는다. */
 type FavoriteAlertsState = "unsupported" | "off" | "on";
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener(EVT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(EVT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-};
-
 const getSnapshot = (): FavoriteAlertsState => {
   if (!("Notification" in window)) return "unsupported";
   // 켠 뒤 브라우저 설정에서 권한을 거두면 꺼진 것으로 본다
-  return localStorage.getItem(LS_KEY) === "1" &&
-    Notification.permission === "granted"
-    ? "on"
-    : "off";
-};
-
-const save = (on: boolean) => {
-  localStorage.setItem(LS_KEY, on ? "1" : "0");
-  window.dispatchEvent(new Event(EVT));
+  return store.read() && Notification.permission === "granted" ? "on" : "off";
 };
 
 export const toggleFavoriteAlerts = async (current: FavoriteAlertsState) => {
   if (current === "on") {
-    save(false);
+    store.write("0");
     toast.info("방송 시작 알림을 껐어요", { id: "favorite-alerts" });
     return;
   }
@@ -50,7 +36,7 @@ export const toggleFavoriteAlerts = async (current: FavoriteAlertsState) => {
     });
     return;
   }
-  save(true);
+  store.write("1");
   toast.success("즐겨찾기한 BJ가 방송을 켜면 알려 드릴게요", {
     id: "favorite-alerts",
     description: "SOOP 모아 탭이 열려 있는 동안만 알려요.",
@@ -58,4 +44,4 @@ export const toggleFavoriteAlerts = async (current: FavoriteAlertsState) => {
 };
 
 export const useFavoriteAlerts = (): FavoriteAlertsState =>
-  useSyncExternalStore(subscribe, getSnapshot, () => "unsupported");
+  useSyncExternalStore(store.subscribe, getSnapshot, () => "unsupported");
