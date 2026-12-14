@@ -103,7 +103,6 @@ export default async function MePage() {
                 </span>
               ) : null}
             </div>
-            <p className="text-muted-foreground text-sm">{user.stationName}</p>
             {userId ? (
               <p className="text-muted-foreground mt-0.5 font-mono text-xs">
                 @{userId}

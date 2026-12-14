@@ -44,6 +44,10 @@ Feature code lives under `src/domains/{auth,community,live,multiview}`, each sel
 - Route handlers under `src/app/api/auth/{login,callback,refresh,logout,session}` drive the SOOP OAuth flow. Tokens are stored in an **encrypted iron-session cookie** (`src/lib/session/`) and never sent to the client.
 - `getValidAccessToken()` (`session/helpers.ts`) returns a fresh token, auto-refreshing ~60s before expiry with in-flight dedup so concurrent requests share one refresh.
 - The client learns auth state only via SWR: `useSession()` → `GET /api/auth/session` → `{ authenticated, user }`.
+- **SOOP 스코프**: 로그인한 사람을 아는 유일한 길이 `/user/stationinfo`인데, SOOP가 이를 Consent 스코프 `user_stationinfo`(사전 심사)로 묶었다. 운영 앱에 이 스코프가 없으면 토큰 발급은 되고 stationinfo가 403 `not allowed to access this API`를 준다(2026-12 초부터 실측). 콜백은 이때 `scope_denied`로 돌려보낸다. `station_name`은 SOOP가 2026-10-20 응답에서 뺐다.
+- **로그인 일시 중단**: `domains/auth/constants.ts`의 `LOGIN_PAUSED`가 켜져 있으면 `LoginButton`이 SOOP로 보내지 않고 안내 토스트만 띄운다. 스코프 승인이 나면 끈다. 승인 확인은 `/api/auth/login`을 직접 열어 한다.
+- 콜백 실패는 `/?auth_error=<사유>`로 돌아오고, 랜딩의 `AuthErrorToast`가 사유별 토스트를 띄운 뒤 주소에서 뗀다.
+- **개인정보처리방침** `/privacy`: SOOP 스코프 심사에 내는 주소다. 수집 항목(세션 쿠키·Supabase 테이블·Clarity·채널톡)이 바뀌면 본문과 시행일을 함께 고친다.
 
 ### Community board (Supabase)
 

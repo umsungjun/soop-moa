@@ -59,9 +59,11 @@ export function UserMenu() {
               <span className="truncate text-sm font-semibold">
                 {user.userNick}
               </span>
-              <span className="text-muted-foreground truncate text-xs font-normal">
-                {user.stationName}
-              </span>
+              {user.userId ? (
+                <span className="text-muted-foreground truncate font-mono text-xs font-normal">
+                  @{user.userId}
+                </span>
+              ) : null}
             </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
