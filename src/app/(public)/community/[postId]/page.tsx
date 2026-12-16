@@ -17,6 +17,7 @@ import { SOOP_STATION_BASE } from "@/lib/soop/endpoints";
 import { isBjLive } from "@/lib/soop/live-index";
 import { bjIdFromProfileImage } from "@/lib/soop/profile";
 import { getPost } from "@/lib/supabase/queries";
+import { DELETED_AUTHOR } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +25,11 @@ interface PageProps {
   params: Promise<{ postId: string }>;
 }
 
-/** 작성자의 SOOP 방송국 주소 — OGP article:author와 schema.org Person.url은 프로필 URL을 기대한다. */
+/** 작성자의 SOOP 방송국 주소 — OGP article:author와 schema.org Person.url은 프로필 URL을 기대한다. 연동 해제한 작성자는 없다 */
 function authorUrl(userId: string) {
-  return `${SOOP_STATION_BASE}/${encodeURIComponent(userId)}`;
+  return userId === DELETED_AUTHOR.userId
+    ? undefined
+    : `${SOOP_STATION_BASE}/${encodeURIComponent(userId)}`;
 }
 
 export async function generateMetadata({
@@ -52,7 +55,7 @@ export async function generateMetadata({
         locale: siteConfig.locale,
         url: `/community/${postId}`,
         publishedTime: post.createdAt,
-        authors: [authorUrl(post.author.userId)],
+        authors: authorUrl(post.author.userId),
       },
     };
   } catch {
@@ -124,9 +127,10 @@ export default async function PostDetailPage({ params }: PageProps) {
     : undefined;
   const post = await getPost(postId, viewerId);
   if (!post) notFound();
-  const authorLive = post.isDeleted
-    ? false
-    : await isBjLive(post.author.userId);
+  const authorLive =
+    post.isDeleted || post.author.userId === DELETED_AUTHOR.userId
+      ? false
+      : await isBjLive(post.author.userId);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
