@@ -4,6 +4,7 @@ import { ExternalLink, Heart, Radio, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoginButton } from "@/domains/auth/components/login-button";
 import { LogoutButton } from "@/domains/me/components/logout-button";
+import UnlinkButton from "@/domains/me/components/unlink-button";
 import {
   getSession,
   getValidAccessToken,
@@ -146,6 +147,16 @@ export default async function MePage() {
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="bg-card ring-border mt-4 flex flex-col gap-3 rounded-xl p-4 ring-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <p className="text-sm font-medium">SOOP 연동 해제</p>
+          <p className="text-muted-foreground text-xs">
+            커뮤니티 프로필과 로그인 정보를 바로 지웁니다.
+          </p>
+        </div>
+        <UnlinkButton />
       </div>
     </div>
   );

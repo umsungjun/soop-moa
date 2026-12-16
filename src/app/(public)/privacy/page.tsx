@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
+import { DELETED_AUTHOR } from "@/lib/supabase/types";
 
-// SOOP Developers Consent 스코프(user_stationinfo) 심사에 이 주소를 낸다. 수집 항목이 바뀌면 본문과 시행일을 함께 고친다
-const EFFECTIVE_DATE = "2026년 12월 14일";
+// SOOP Developers Consent 스코프 심사에 이 주소를 낸다. 수집 항목이나 보관·삭제 방식이 바뀌면 본문과 시행일을 함께 고친다
+const EFFECTIVE_DATE = "2026년 12월 16일";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",
@@ -112,13 +113,21 @@ export default function PrivacyPage() {
         <Section title="2. 보관 기간">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              로그인 정보: 브라우저의 암호화된 쿠키에 최대 30일 보관합니다.
-              로그아웃하면 바로 지워집니다.
+              SOOP 로그인 토큰: 서버 DB에 저장하지 않고 브라우저의 암호화된
+              쿠키에만 최대 30일 보관합니다. 로그아웃하거나 연동을 해제하면 바로
+              지워집니다.
             </li>
             <li>
-              커뮤니티 글·댓글·프로필: 서비스를 운영하는 동안 보관합니다. 글과
-              댓글을 지우면 화면에서 사라지고, 기록까지 지우려면 아래 연락처로
-              요청해 주세요.
+              커뮤니티 프로필(SOOP 아이디·닉네임·프로필 이미지):
+              글·댓글·좋아요를 처음 남길 때 저장합니다. 내 프로필 화면에서
+              &ldquo;연동 해제&rdquo;를 누르면 바로 지우고, 남긴 좋아요·싫어요와
+              받은 알림도 함께 지웁니다.
+            </li>
+            <li>
+              커뮤니티 글·댓글: 서비스를 운영하는 동안 보관합니다. 지우면
+              화면에서 사라집니다. 연동을 해제해도 글·댓글은 남고 작성자는
+              &ldquo;{DELETED_AUTHOR.nick}&rdquo;로 바뀝니다. 기록까지 지우려면
+              아래 연락처로 요청해 주세요.
             </li>
             <li>채팅 문의: 삭제를 요청할 때까지 보관합니다.</li>
             <li>
@@ -154,7 +163,9 @@ export default function PrivacyPage() {
         <Section title="5. 이용자의 권리">
           <p>
             내 정보의 열람, 정정, 삭제, 처리 정지를 언제든 요청할 수 있습니다.
-            사이트의 채팅 문의나 아래 이메일로 알려 주시면 바로 처리합니다.
+            커뮤니티 프로필은 내 프로필 화면의 &ldquo;연동 해제&rdquo;로 직접
+            지울 수 있고, 그 밖의 요청은 사이트의 채팅 문의나 아래 이메일로 알려
+            주시면 바로 처리합니다.
           </p>
         </Section>
 

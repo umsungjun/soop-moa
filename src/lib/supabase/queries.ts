@@ -2,14 +2,15 @@ import "server-only";
 import { getSupabaseAdmin } from "./client";
 import { SupabaseDataError } from "./errors";
 import { decodeCursor, encodeCursor } from "./pagination";
-import type {
-  CommunityComment,
-  CommunityNotification,
-  CommunityPost,
-  CommunityPostSummary,
-  PostListPage,
-  ProfileUpsert,
-  ReactionValue,
+import {
+  DELETED_AUTHOR,
+  type CommunityComment,
+  type CommunityNotification,
+  type CommunityPost,
+  type CommunityPostSummary,
+  type PostListPage,
+  type ProfileUpsert,
+  type ReactionValue,
 } from "./types";
 
 // ── raw DB row 타입 (정규화 전) ──────────────────────────────────────────────
@@ -114,6 +115,38 @@ export const upsertProfile = async (p: ProfileUpsert): Promise<void> => {
       { user_id: p.userId, nick: p.nick, profile_image: p.profileImage },
       { onConflict: "user_id" },
     );
+  if (error) throw mapPgError(error);
+};
+
+/**
+ * 연동 해제: 글·댓글·보낸 알림의 작성자를 DELETED_AUTHOR로 바꾼 뒤 프로필을 지운다.
+ * 좋아요·싫어요와 받은 알림은 profiles FK cascade로 함께 지워진다. 단계마다 멱등이라 중간에 실패해도 다시 부르면 된다
+ */
+export const unlinkProfile = async (userId: string): Promise<void> => {
+  const admin = getSupabaseAdmin();
+  // posts·comments.author_id 는 on delete restrict 라 가리킬 프로필이 있어야 한다
+  await upsertProfile({ ...DELETED_AUTHOR, profileImage: null });
+
+  const author = {
+    author_id: DELETED_AUTHOR.userId,
+    author_nick: DELETED_AUTHOR.nick,
+    author_profile_image: null,
+  };
+  const results = await Promise.all([
+    admin.from("posts").update(author).eq("author_id", userId),
+    admin.from("comments").update(author).eq("author_id", userId),
+    admin
+      .from("notifications")
+      .update({
+        actor_id: DELETED_AUTHOR.userId,
+        actor_nick: DELETED_AUTHOR.nick,
+        actor_profile_image: null,
+      })
+      .eq("actor_id", userId),
+  ]);
+  for (const { error } of results) if (error) throw mapPgError(error);
+
+  const { error } = await admin.from("profiles").delete().eq("user_id", userId);
   if (error) throw mapPgError(error);
 };
 

@@ -9,6 +9,12 @@ export interface AuthorRef {
   profileImage: string | null;
 }
 
+/** 연동 해제한 작성자의 글·댓글이 옮겨 가는 자리. BJ id에는 "-"가 없어 실제 아이디와 겹치지 않는다 */
+export const DELETED_AUTHOR = {
+  userId: "deleted-user",
+  nick: "탈퇴한 사용자",
+} as const;
+
 /** 목록용 글 요약 (본문 제외). */
 export interface CommunityPostSummary {
   id: string;
