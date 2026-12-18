@@ -65,7 +65,8 @@ export default function PresetDialog({
   const { data, error, isLoading, mutate } = useSWR(
     open && userId ? PRESETS_URL : null,
     fetchPresets,
-    { revalidateOnFocus: false },
+    // 실패하면 다시 열 때 묻는다. 열어 둔 동안 5초마다 재시도하지 않는다
+    { revalidateOnFocus: false, shouldRetryOnError: false },
   );
 
   const save = async (e: React.FormEvent) => {
