@@ -7,6 +7,7 @@ import {
   requestAccessToken,
 } from "@/lib/soop/client";
 import { SoopApiError } from "@/lib/soop/errors";
+import { bjIdFromProfileImage } from "@/lib/soop/profile";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +37,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const token = await requestAccessToken(code);
-    // stationinfo 에는 아이디가 없어 방송 여부 체크 응답의 user_id 를 글 소유자 키로 쓴다(Consent 신청서에 적은 용도)
+    // 방송 여부 체크는 아이디 확인용으로 신청했지만 실제 응답에 user_id 가 없어 보조로만 부르고, 실패해도 로그인은 잇는다
     const [info, live] = await Promise.all([
       getStationInfo(token.access_token),
-      getMyLiveStatus(token.access_token),
+      getMyLiveStatus(token.access_token).catch(() => undefined),
     ]);
 
     // 둘 다 성공한 뒤에 담는다. 중간에 실패하면 사용자 없는 토큰만 쿠키에 남는다
@@ -50,7 +51,8 @@ export async function GET(request: NextRequest) {
     session.user = {
       userNick: info.user_nick,
       profileImage: info.profile_image,
-      userId: live.user_id,
+      // stationinfo 에도 아이디가 없어 프로필 이미지 주소(/LOGO/{앞2글자}/{아이디}/)에서 뽑는다. 기본 이미지면 비어 글을 쓸 수 없다
+      userId: live?.user_id ?? bjIdFromProfileImage(info.profile_image),
     };
     await session.save();
   } catch (err) {

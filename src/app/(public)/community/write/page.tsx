@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, SquarePen, UserRound } from "lucide-react";
+import { ChevronLeft, ImageOff, SquarePen, UserRound } from "lucide-react";
 import { LoginButton } from "@/domains/auth/components/login-button";
 import PostForm from "@/domains/community/components/post-form";
 import { getSession, isAuthenticated } from "@/lib/session/helpers";
@@ -34,20 +34,20 @@ export default async function CommunityWritePage() {
     );
   }
 
-  // 아이디 없이 남은 예전 세션은 제출 후 403 막다른 길 대신 다시 로그인을 안내한다
+  // 아이디를 못 구한 계정(기본 프로필 이미지)은 제출 후 403 막다른 길 대신 안내를 보여 준다
   if (!session.user?.userId) {
     return (
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 px-4 py-24 text-center sm:px-6">
         <div className="bg-muted text-muted-foreground flex size-16 items-center justify-center rounded-2xl">
-          <UserRound className="size-8" />
+          <ImageOff className="size-8" />
         </div>
         <div className="space-y-1.5">
           <h1 className="text-xl font-bold tracking-tight">
-            다시 로그인이 필요합니다
+            프로필 설정이 필요합니다
           </h1>
           <p className="text-muted-foreground text-sm">
-            SOOP 계정을 식별할 수 없어 글을 작성할 수 없습니다. 로그아웃한 뒤
-            다시 로그인해 주세요.
+            SOOP 계정을 식별할 수 없어 글을 작성할 수 없습니다. SOOP 프로필
+            이미지를 설정한 뒤 다시 로그인해 주세요.
           </p>
         </div>
       </div>

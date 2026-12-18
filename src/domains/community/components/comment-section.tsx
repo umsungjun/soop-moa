@@ -27,7 +27,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
       .filter((c) => !c.isDeleted)
       .map((c) => c.author.userId),
   );
-  // 아이디 없이 남은 예전 세션은 작성 불가, 폼 대신 안내
+  // 아이디를 못 구한 계정(기본 프로필 이미지)은 작성 불가, 폼 대신 안내
   const canWrite = isAuthenticated && !!user?.userId;
 
   // 알림의 #comment-{id} 링크로 들어오면 댓글이 그려진 뒤에 그 댓글로 스크롤하고 잠깐 강조한다. 댓글은 클라이언트에서 늦게 그려져 브라우저 기본 앵커 이동이 대상을 찾지 못한다.

@@ -1,7 +1,7 @@
 export interface SessionUser {
   userNick: string;
   profileImage: string;
-  // SOOP 아이디(방송 여부 체크 응답의 user_id). 2026-12-19 이전 세션은 프로필 이미지 주소에서 뽑은 값이거나 비어 있다
+  // SOOP 아이디. 콜백이 프로필 이미지 주소에서 뽑아 담고, 기본 이미지 계정은 비어 있다
   userId?: string;
 }
 
