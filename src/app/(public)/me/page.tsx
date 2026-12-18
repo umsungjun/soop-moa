@@ -10,9 +10,10 @@ import {
   getValidAccessToken,
   isAuthenticated,
 } from "@/lib/session/helpers";
-import { getStationInfo } from "@/lib/soop/client";
+import { getMyLiveStatus, getStationInfo } from "@/lib/soop/client";
 import { SOOP_STATION_BASE } from "@/lib/soop/endpoints";
 import { isBjLive } from "@/lib/soop/live-index";
+import type { SoopMyLiveStatus, SoopStationInfo } from "@/lib/soop/types";
 import { formatRelativeTime } from "@/utils/format";
 
 export const dynamic = "force-dynamic";
@@ -47,20 +48,29 @@ export default async function MePage() {
   }
 
   const user = session.user!;
-  let favoriteCount: number | undefined;
-  let latelyBroad: string | undefined;
-  let userId = user.userId;
+  let info: SoopStationInfo | undefined;
+  let live: SoopMyLiveStatus | undefined;
   try {
     const token = await getValidAccessToken(session);
-    const info = await getStationInfo(token);
-    favoriteCount = info.favorite_cnt;
-    latelyBroad = info.lately_broad_date;
-    userId ??= info.user_id; // 이 필드 도입 이전 세션 백필
+    const [infoResult, liveResult] = await Promise.allSettled([
+      getStationInfo(token),
+      getMyLiveStatus(token),
+    ]);
+    if (infoResult.status === "fulfilled") info = infoResult.value;
+    if (liveResult.status === "fulfilled") live = liveResult.value;
   } catch {
-    // fall back to cached session info
+    // 토큰을 못 쓰면 세션에 담긴 정보로만 그린다
   }
+  const favoriteCount = info?.favorite_cnt;
+  const latelyBroad = info?.lately_broad_date;
+  const userId = user.userId ?? live?.user_id;
 
-  const isLive = userId ? await isBjLive(userId) : false;
+  // 본인 방송은 토큰으로 바로 묻고, 그 호출이 실패했을 때만 방송 목록 색인을 본다
+  const isLive = live
+    ? live.status === "streaming"
+    : userId
+      ? await isBjLive(userId)
+      : false;
 
   const channelUrl = userId
     ? `${SOOP_STATION_BASE}/${encodeURIComponent(userId)}`

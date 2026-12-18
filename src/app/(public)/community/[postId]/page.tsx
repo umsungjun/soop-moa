@@ -15,7 +15,6 @@ import { breadcrumbList, SCHEMA_IDS } from "@/lib/seo/schema";
 import { getSession, isAuthenticated } from "@/lib/session/helpers";
 import { SOOP_STATION_BASE } from "@/lib/soop/endpoints";
 import { isBjLive } from "@/lib/soop/live-index";
-import { bjIdFromProfileImage } from "@/lib/soop/profile";
 import { getPost } from "@/lib/supabase/queries";
 import { DELETED_AUTHOR } from "@/lib/supabase/types";
 
@@ -122,9 +121,7 @@ function buildPostJsonLd(post: CommunityPost) {
 export default async function PostDetailPage({ params }: PageProps) {
   const { postId } = await params;
   const session = await getSession();
-  const viewerId = isAuthenticated(session)
-    ? (session.user?.userId ?? bjIdFromProfileImage(session.user?.profileImage))
-    : undefined;
+  const viewerId = isAuthenticated(session) ? session.user?.userId : undefined;
   const post = await getPost(postId, viewerId);
   if (!post) notFound();
   const authorLive =

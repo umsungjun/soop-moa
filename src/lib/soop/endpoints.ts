@@ -6,6 +6,7 @@ export const SOOP_ENDPOINTS = {
   broadList: "/broad/list",
   broadCategoryList: "/broad/category/list",
   userStationInfo: "/user/stationinfo",
+  validateLiveStatus: "/validate/live/status",
 } as const;
 
 /** SOOP live broadcast watch page (used for iframe embed). */

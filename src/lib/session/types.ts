@@ -1,7 +1,7 @@
 export interface SessionUser {
   userNick: string;
   profileImage: string;
-  // SOOP BJ ID. optional — SOOP가 누락하거나 이 필드 도입 이전 세션엔 없을 수 있다.
+  // SOOP 아이디(방송 여부 체크 응답의 user_id). 2026-12-19 이전 세션은 프로필 이미지 주소에서 뽑은 값이거나 비어 있다
   userId?: string;
 }
 

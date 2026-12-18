@@ -31,12 +31,17 @@ export interface SoopCategory {
 
 /** Profile from POST /user/stationinfo */
 export interface SoopStationInfo {
-  user_id?: string;
   user_nick: string;
   // station_name 은 SOOP가 2026-10-20 응답에서 뺐다
   profile_image: string;
   lately_broad_date?: string;
   favorite_cnt?: number;
+}
+
+/** POST /validate/live/status: 토큰 주인의 방송 상태. 방송 중이 아니어도 user_id 가 온다 */
+export interface SoopMyLiveStatus {
+  user_id: string;
+  status: "streaming" | "streamend";
 }
 
 /** Normalized broadcast used across the app UI. */
