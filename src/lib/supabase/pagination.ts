@@ -4,7 +4,7 @@ import { SupabaseDataError } from "./errors";
  * keyset 커서 = base64(`${createdAtISO}|${id}`).
  * posts(created_at desc, id desc) 인덱스 위에서 안정적인 무한스크롤을 제공한다.
  */
-export interface PostCursor {
+interface PostCursor {
   createdAt: string;
   id: string;
 }

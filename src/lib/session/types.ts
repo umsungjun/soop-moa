@@ -14,8 +14,6 @@ export interface SessionData {
   createdAt?: number;
 }
 
-export const defaultSession: SessionData = {};
-
 export function isAuthenticated(session: SessionData): boolean {
   return Boolean(session.accessToken && session.user);
 }

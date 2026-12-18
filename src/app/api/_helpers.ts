@@ -6,7 +6,7 @@ import { SupabaseDataError } from "@/lib/supabase/errors";
 import type { ProfileUpsert } from "@/lib/supabase/types";
 
 /** 아이디를 못 구한 계정(기본 프로필 이미지) 안내. 아이디는 로그인 콜백이 세션에 담는다 */
-export const NO_USER_ID_MESSAGE =
+const NO_USER_ID_MESSAGE =
   "SOOP 계정을 식별할 수 없어 작성이 제한됩니다. SOOP 프로필 이미지를 설정한 뒤 다시 로그인해 주세요.";
 
 /** 세션에서 작성자 정보를 도출, 비로그인/식별 불가 시 null. */

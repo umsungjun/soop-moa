@@ -12,11 +12,6 @@ export async function getSession(): Promise<IronSession<SessionData>> {
   return getIronSession<SessionData>(cookieStore, getSessionOptions());
 }
 
-export async function clearSession(): Promise<void> {
-  const session = await getSession();
-  session.destroy();
-}
-
 /** In-flight refresh deduplication within a single server instance. */
 const inflightRefresh = new Map<string, Promise<void>>();
 
