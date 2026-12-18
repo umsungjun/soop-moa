@@ -323,5 +323,3 @@ export function useMultiviewState() {
 
   return { state, actions };
 }
-
-export type MultiviewActions = ReturnType<typeof useMultiviewState>["actions"];

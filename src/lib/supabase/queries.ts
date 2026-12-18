@@ -111,7 +111,7 @@ const POST_COLUMNS = `${POST_SUMMARY_COLUMNS},body,updated_at`;
 
 // ── 프로필 ───────────────────────────────────────────────────────────────────
 /** 쓰기/반응 시 호출 — 작성자의 현재 닉·프로필을 최신으로 유지한다. */
-export const upsertProfile = async (p: ProfileUpsert): Promise<void> => {
+const upsertProfile = async (p: ProfileUpsert): Promise<void> => {
   const { error } = await getSupabaseAdmin()
     .from("profiles")
     .upsert(

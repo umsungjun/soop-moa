@@ -4,7 +4,7 @@ import { isValidBjId, parseBjId } from "./validate-bj-id";
 // 칸의 bjId 자리에 다시보기를 담는 키. BJ id에는 '-'가 없어 겹치지 않고, 중복 검사·URL 코덱·저장이 그대로 통한다
 const VOD_PREFIX = "vod-";
 
-export const toVodKey = (vodId: string) => `${VOD_PREFIX}${vodId}`;
+const toVodKey = (vodId: string) => `${VOD_PREFIX}${vodId}`;
 
 /** 다시보기 칸이면 VOD 번호, 라이브 칸이면 null */
 export const vodIdFromKey = (key: string): string | null => {

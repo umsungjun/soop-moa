@@ -1,4 +1,4 @@
-export type TextSegment =
+type TextSegment =
   | { type: "text"; value: string }
   | { type: "link"; value: string };
 

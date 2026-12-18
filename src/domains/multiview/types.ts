@@ -32,10 +32,3 @@ export interface MultiviewState {
   focusedId: PanelId | null;
   globalMuted: boolean;
 }
-
-export interface RecentStream {
-  bjId: string;
-  bjNick?: string;
-  thumbnail?: string;
-  at: number;
-}

@@ -2,7 +2,7 @@ import "server-only";
 import type { SessionOptions } from "iron-session";
 import { getServerEnv } from "@/lib/env";
 
-export const SESSION_COOKIE = "soop-moa-session";
+const SESSION_COOKIE = "soop-moa-session";
 
 export function getSessionOptions(): SessionOptions {
   const { IRON_SESSION_PASSWORD } = getServerEnv();

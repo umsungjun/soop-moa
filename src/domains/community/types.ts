@@ -5,7 +5,6 @@ import type {
   CommunityNotification,
   CommunityPost,
   CommunityPostSummary,
-  NotificationType,
   ReactionValue,
 } from "@/lib/supabase/types";
 
@@ -14,7 +13,6 @@ export type {
   CommunityNotification,
   CommunityPost,
   CommunityPostSummary,
-  NotificationType,
   ReactionValue,
 };
 
@@ -29,10 +27,6 @@ export interface PostResponse {
 
 export interface CommentListResponse {
   list: CommunityComment[];
-}
-
-export interface CommentResponse {
-  comment: CommunityComment;
 }
 
 export interface ReactionResponse {

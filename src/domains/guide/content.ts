@@ -5,12 +5,12 @@ import { MAX_PANELS, MIN_PANEL_SIZE } from "@/domains/multiview/constants";
 /** 가이드 본문을 마지막으로 수정한 날짜. sitemap의 lastmod로 쓰이므로 내용을 고칠 때 함께 갱신한다. */
 export const GUIDE_UPDATED_AT = new Date("2026-10-30");
 
-export interface GuideStep {
+interface GuideStep {
   title: string;
   desc: string;
 }
 
-export interface GuideShortcut {
+interface GuideShortcut {
   keys: string;
   desc: string;
 }

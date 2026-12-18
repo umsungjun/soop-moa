@@ -1,7 +1,7 @@
 import { MIN_PANEL_SIZE } from "../constants";
 import type { LayoutId, LayoutSizes, Panel } from "../types";
 
-export const LAYOUT_IDS: readonly LayoutId[] = [
+const LAYOUT_IDS: readonly LayoutId[] = [
   "grid",
   "main-top",
   "main-left",
@@ -195,7 +195,7 @@ export const resolveLayout = (id: LayoutId, count: number): LayoutPreset => {
 };
 
 /** 저장된 분율이 이 배치의 트랙 수와 맞을 때만 쓴다. 이전 버전 localStorage 값이나 다른 배치의 값은 기본 분율로 돌린다. */
-export const resolveTracks = (
+const resolveTracks = (
   saved: number[] | undefined,
   fallback: number[],
 ): number[] => {
