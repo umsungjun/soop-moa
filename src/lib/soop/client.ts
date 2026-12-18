@@ -228,7 +228,7 @@ export async function getStationInfo(
   return "data" in json && json.data ? json.data : (json as SoopStationInfo);
 }
 
-/** 로그인한 본인의 방송 상태. stationinfo 에 아이디가 없어 SOOP 아이디도 여기서 받는다 */
+/** 로그인한 본인의 방송 상태. */
 export async function getMyLiveStatus(
   accessToken: string,
 ): Promise<SoopMyLiveStatus> {
@@ -241,21 +241,15 @@ export async function getMyLiveStatus(
   const json = await parseJson<{
     result?: number;
     msg?: string;
-    data?: SoopMyLiveStatus | SoopMyLiveStatus[];
+    data?: SoopMyLiveStatus;
   }>(res, SOOP_ENDPOINTS.validateLiveStatus);
-  // 문서는 data 를 배열이라 적고 예시는 객체다. 2026-12-19 운영에서 data.user_id 가 비어 실패했다
-  const data = Array.isArray(json.data) ? json.data[0] : json.data;
-  if (!data?.user_id) {
-    // 값은 남기지 않고 응답 모양만 남긴다
-    const shape = Array.isArray(json.data)
-      ? `array(${json.data.length}) ${Object.keys(json.data[0] ?? {}).join(",")}`
-      : `${typeof json.data} ${Object.keys(json.data ?? {}).join(",")} / top: ${Object.keys(json).join(",")}`;
+  if (!json.data?.status) {
     throw new SoopApiError({
-      message: `SOOP live status without user_id: ${json.msg ?? json.result} (${shape})`,
+      message: `SOOP live status without status: ${json.msg ?? json.result}`,
       status: res.status,
       endpoint: SOOP_ENDPOINTS.validateLiveStatus,
       code: json.result,
     });
   }
-  return data;
+  return json.data;
 }

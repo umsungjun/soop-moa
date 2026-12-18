@@ -38,10 +38,11 @@ export interface SoopStationInfo {
   favorite_cnt?: number;
 }
 
-/** POST /validate/live/status: 토큰 주인의 방송 상태. 방송 중이 아니어도 user_id 가 온다 */
+/** POST /validate/live/status: 토큰 주인의 방송 상태. 문서 예시와 달리 2026-12-19 실측 응답(방송 안 할 때)은 broad_no·status 뿐이고 user_id 가 없다 */
 export interface SoopMyLiveStatus {
-  user_id: string;
+  user_id?: string;
   status: "streaming" | "streamend";
+  broad_no?: number;
 }
 
 /** Normalized broadcast used across the app UI. */
