@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { MAX_PANELS } from "@/domains/multiview/constants";
 import type { LayoutId } from "@/domains/multiview/types";
 import LayoutPicker from "./layout-picker";
+import PresetDialog from "./preset-dialog";
 
 interface MultiviewToolbarProps {
   panelCount: number;
@@ -24,6 +25,8 @@ interface MultiviewToolbarProps {
   onLayoutChange: (layout: LayoutId) => void;
   onResetLayout: () => void;
   onAddPanel: () => void;
+  getQuery: () => string;
+  onLoadPreset: (query: string) => void;
   /** 채팅 문의 열기. 채널톡 키가 없으면 undefined라 버튼을 숨긴다. */
   onContact?: () => void;
 }
@@ -37,6 +40,8 @@ export function MultiviewToolbar({
   onLayoutChange,
   onResetLayout,
   onAddPanel,
+  getQuery,
+  onLoadPreset,
   onContact,
 }: MultiviewToolbarProps) {
   async function handleShare() {
@@ -105,6 +110,11 @@ export function MultiviewToolbar({
             <span className="hidden lg:inline">문의</span>
           </Button>
         ) : null}
+        <PresetDialog
+          getQuery={getQuery}
+          canSave={filledCount > 0}
+          onLoad={onLoadPreset}
+        />
         <Button
           variant="ghost"
           size="sm"

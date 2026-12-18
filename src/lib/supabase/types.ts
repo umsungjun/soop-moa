@@ -73,3 +73,20 @@ export interface ProfileUpsert {
   nick: string;
   profileImage: string | null;
 }
+
+/** 즐겨찾기 한 명. 브라우저 저장소와 서버 동기화가 같은 모양을 쓴다. */
+export interface Favorite {
+  /** 소문자 */
+  bjId: string;
+  /** 꺼져 있는 BJ는 닉을 알 길이 없어 담을 때의 닉을 남긴다 */
+  bjNick: string;
+  addedAt: number;
+}
+
+/** 이름을 붙여 저장한 멀티뷰 구성. codec 은 멀티뷰 주소의 쿼리(v·o·l) 그대로다. */
+export interface MultiviewPreset {
+  id: string;
+  name: string;
+  codec: string;
+  createdAt: string; // ISO
+}

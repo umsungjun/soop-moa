@@ -3,7 +3,7 @@ import { siteConfig } from "@/config/site";
 import { DELETED_AUTHOR } from "@/lib/supabase/types";
 
 // SOOP Developers Consent 스코프 심사에 이 주소를 낸다. 수집 항목이나 보관·삭제 방식이 바뀌면 본문과 시행일을 함께 고친다
-const EFFECTIVE_DATE = "2026년 12월 16일";
+const EFFECTIVE_DATE = "2026년 12월 19일";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",
@@ -23,6 +23,11 @@ const COLLECTED: { when: string; what: string; why: string }[] = [
     why: "게시판 운영",
   },
   {
+    when: "로그인 후 저장",
+    what: "저장한 멀티뷰 구성(이름, 방송 아이디, 배치), 즐겨찾기한 BJ 아이디·닉네임",
+    why: "다른 기기에서 같은 구성과 즐겨찾기 사용",
+  },
+  {
     when: "채팅 문의",
     what: "문의 내용, 직접 남긴 이메일",
     why: "문의 답변",
@@ -36,7 +41,10 @@ const COLLECTED: { when: string; what: string; why: string }[] = [
 
 const PROCESSORS: { name: string; task: string }[] = [
   { name: "Vercel Inc.", task: "사이트 호스팅, 접속 기록 보관" },
-  { name: "Supabase Inc.", task: "커뮤니티 글·댓글·프로필 저장" },
+  {
+    name: "Supabase Inc.",
+    task: "커뮤니티 글·댓글·프로필, 멀티뷰 구성·즐겨찾기 저장",
+  },
   { name: "Microsoft Corporation (Clarity)", task: "이용 기록 분석" },
   { name: "주식회사 채널코퍼레이션 (채널톡)", task: "채팅 문의 상담" },
 ];
@@ -105,8 +113,10 @@ export default function PrivacyPage() {
             {siteConfig.name}는 받지 않습니다.
           </p>
           <p>
-            멀티뷰에 담은 방송과 배치는 브라우저 저장소와 주소에만 남고 서버로
-            보내지 않습니다. 로그인하지 않아도 멀티뷰는 모두 쓸 수 있습니다.
+            멀티뷰에 담은 방송과 배치, 즐겨찾기는 기본으로 브라우저 저장소와
+            주소에만 남습니다. 로그인하면 즐겨찾기를 서버와 맞추고, &ldquo;내
+            구성&rdquo;에서 저장을 누른 구성만 서버에 보관합니다. 로그인하지
+            않아도 멀티뷰는 모두 쓸 수 있습니다.
           </p>
         </Section>
 
@@ -122,6 +132,10 @@ export default function PrivacyPage() {
               글·댓글·좋아요를 처음 남길 때 저장합니다. 내 프로필 화면에서
               &ldquo;연동 해제&rdquo;를 누르면 바로 지우고, 남긴 좋아요·싫어요와
               받은 알림도 함께 지웁니다.
+            </li>
+            <li>
+              멀티뷰 구성·즐겨찾기: 직접 지우거나 연동을 해제할 때까지
+              보관합니다. 연동을 해제하면 바로 지웁니다.
             </li>
             <li>
               커뮤니티 글·댓글: 서비스를 운영하는 동안 보관합니다. 지우면

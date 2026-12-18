@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useRefreshSignedOut } from "@/domains/auth/hooks/use-logout";
+import { clearFavoritesSyncBase } from "@/hooks/use-favorites";
 import { DELETED_AUTHOR } from "@/lib/supabase/types";
 
 /** /me 의 SOOP 연동 해제. 확인 창에서 지워지는 것과 남는 것을 알린 뒤 처리한다. */
@@ -27,6 +28,7 @@ export default function UnlinkButton() {
     try {
       const res = await fetch("/api/auth/unlink", { method: "POST" });
       if (!res.ok) throw new Error(String(res.status));
+      clearFavoritesSyncBase();
       setOpen(false);
       toast.success("SOOP 연동을 해제했습니다.");
       await refreshSignedOut();
@@ -49,7 +51,8 @@ export default function UnlinkButton() {
           <DialogDescription render={<div />} className="space-y-2">
             <p>
               커뮤니티 프로필(SOOP 아이디·닉네임·프로필 이미지)과 남긴
-              좋아요·싫어요, 받은 알림을 바로 지웁니다.
+              좋아요·싫어요, 받은 알림, 저장한 멀티뷰 구성, 서버에 맞춰 둔
+              즐겨찾기를 바로 지웁니다. 이 브라우저의 즐겨찾기는 남습니다.
             </p>
             <p>
               쓴 글과 댓글은 남고 작성자가 &ldquo;{DELETED_AUTHOR.nick}&rdquo;로

@@ -12,6 +12,7 @@ import { usePanelLiveStatus } from "@/domains/multiview/hooks/use-panel-live-sta
 import { useSoopMobileEmbed } from "@/domains/multiview/hooks/use-soop-mobile-embed";
 import type { Panel as PanelData } from "@/domains/multiview/types";
 import { getPresets, resolveLayout } from "@/domains/multiview/utils/layouts";
+import { encodeQuery } from "@/domains/multiview/utils/url-codec";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { AddStreamDialog } from "./add-stream/add-stream-dialog";
@@ -220,6 +221,8 @@ export function MultiviewView({ renderLiveList }: MultiviewViewProps) {
         onLayoutChange={actions.setLayout}
         onResetLayout={actions.reset}
         onAddPanel={openAddNew}
+        getQuery={() => encodeQuery(state.panels, state.layout)}
+        onLoadPreset={actions.loadQuery}
         onContact={CHANNEL_TALK_ENABLED ? openChannelTalk : undefined}
       />
 

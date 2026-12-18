@@ -1,9 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  errorResponse,
-  getAuthor,
-  requireAuthor,
-} from "@/app/api/community/_helpers";
+import { errorResponse, getAuthor, requireAuthor } from "@/app/api/_helpers";
 import { getPost, softDeletePost } from "@/lib/supabase/queries";
 
 export const dynamic = "force-dynamic";

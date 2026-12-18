@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { errorResponse, requireAuthor } from "@/app/api/community/_helpers";
+import { errorResponse, requireAuthor } from "@/app/api/_helpers";
 import { createCommentSchema } from "@/app/api/community/_schemas";
 import { createComment, listComments } from "@/lib/supabase/queries";
 

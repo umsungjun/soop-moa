@@ -9,6 +9,7 @@ import ChannelTalk from "@/components/support/channel-talk";
 import { Toaster } from "@/components/ui/sonner";
 import { siteConfig } from "@/config/site";
 import FavoriteLiveAlerts from "@/domains/live/components/favorite-live-alerts";
+import FavoritesSync from "@/domains/live/components/favorites-sync";
 import { JsonLd } from "@/lib/seo/json-ld";
 import { SCHEMA_IDS } from "@/lib/seo/schema";
 
@@ -153,6 +154,7 @@ export default function RootLayout({
             {children}
             <Toaster richColors position="top-center" />
             <FavoriteLiveAlerts />
+            <FavoritesSync />
           </QueryProvider>
           {/* 테마를 메신저 색에 맞추려고 ThemeProvider 안에 둔다. */}
           <ChannelTalk />

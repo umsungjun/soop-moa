@@ -51,6 +51,6 @@ export const errorResponse = (err: unknown): NextResponse => {
   if (err instanceof SupabaseDataError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
-  console.error("[community] unexpected error", err);
+  console.error("[api] unexpected error", err);
   return NextResponse.json({ error: "Internal error" }, { status: 500 });
 };

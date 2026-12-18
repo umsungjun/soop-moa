@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { errorResponse } from "@/app/api/community/_helpers";
+import { errorResponse } from "@/app/api/_helpers";
 import { getServerEnv } from "@/lib/env";
 import { pingDatabase } from "@/lib/supabase/queries";
 
