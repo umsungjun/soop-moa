@@ -7,6 +7,7 @@ import type {
   LiveBroadcast,
   SoopBroadcast,
   SoopCategory,
+  SoopMyLiveStatus,
   SoopStationInfo,
   SoopTokenResponse,
 } from "./types";
@@ -225,4 +226,30 @@ export async function getStationInfo(
     SOOP_ENDPOINTS.userStationInfo,
   );
   return "data" in json && json.data ? json.data : (json as SoopStationInfo);
+}
+
+/** 로그인한 본인의 방송 상태. stationinfo 에 아이디가 없어 SOOP 아이디도 여기서 받는다 */
+export async function getMyLiveStatus(
+  accessToken: string,
+): Promise<SoopMyLiveStatus> {
+  const body = new URLSearchParams({ access_token: accessToken });
+  const res = await soopFetch(SOOP_ENDPOINTS.validateLiveStatus, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const json = await parseJson<{
+    result?: number;
+    msg?: string;
+    data?: SoopMyLiveStatus;
+  }>(res, SOOP_ENDPOINTS.validateLiveStatus);
+  if (!json.data?.user_id) {
+    throw new SoopApiError({
+      message: `SOOP live status without user_id: ${json.msg ?? json.result}`,
+      status: res.status,
+      endpoint: SOOP_ENDPOINTS.validateLiveStatus,
+      code: json.result,
+    });
+  }
+  return json.data;
 }

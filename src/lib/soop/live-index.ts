@@ -31,7 +31,7 @@ export const getLiveIndex = unstable_cache(
   { revalidate: 120 },
 );
 
-// 2026-12-14 방송 1,844건 전부 이 규칙과 같았다. 프로필 주소는 lib/soop/profile.ts 가 거꾸로 읽는 경로이기도 하다
+// 2026-12-14 방송 1,844건 전부 이 규칙과 같았다
 export const withImages = (s: LiveStatus): LiveBroadcast => ({
   ...s,
   thumbnail: `https://liveimg.sooplive.com/m/${s.broadNo}`,
