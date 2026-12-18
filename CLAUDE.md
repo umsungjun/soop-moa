@@ -85,7 +85,7 @@ Feature code lives under `src/domains/{auth,community,live,multiview}`, each sel
 ### Favorites
 
 - localStorage(`soop-moa:favorites:v1`)가 원본이다. `src/hooks/use-favorites.ts`의 `useFavorites`와 `toggleFavorite`이 유일한 입구다. localStorage 값을 화면에 묶을 때는 `src/utils/local-store.ts`의 `createLocalStore`(useSyncExternalStore용 read·write·subscribe, 다른 탭도 따라옴)를 쓴다. 꺼진 BJ는 닉을 알 수 없어 담을 때의 닉을 함께 저장한다. 상한은 `LIVE_STATUS_MAX_IDS`(50)라 즐겨찾기 전체를 live-status 한 번으로 묻는다.
-- **로그인 동기화**: 루트 레이아웃의 `FavoritesSync`가 로그인 직후·로컬 변경(1초 디바운스)·탭 복귀(60초 간격)에 `syncFavorites`를 부른다. 3-way 병합이다. 마지막으로 서버와 맞춘 아이디 목록(`soop-moa:favorites:base:<userId>`)과 비교해 이 기기에서 더하고 뺀 것만 `PATCH`로 보내고, 돌아온 전체 목록으로 로컬을 바꾼다. base가 없으면 로컬 전부를 더한다. 연동 해제 때 `clearFavoritesSyncBase`로 base를 지우지 않으면 다시 로그인할 때 빈 서버 목록이 로컬을 지운다.
+- **로그인 동기화**: 루트 레이아웃의 `FavoritesSync`가 로그인 직후·로컬 변경(1초 디바운스)·탭 복귀(60초 간격)에 `syncFavorites`를 부른다. 실패하면 60초 동안 로컬 변경으로는 다시 묻지 않는다(다른 탭의 localStorage 변경도 계기다). 3-way 병합이다. 마지막으로 서버와 맞춘 아이디 목록(`soop-moa:favorites:base:<userId>`)과 비교해 이 기기에서 더하고 뺀 것만 `PATCH`로 보내고, 돌아온 전체 목록으로 로컬을 바꾼다. base가 없으면 로컬 전부를 더한다. 연동 해제 때 `clearFavoritesSyncBase`로 base를 지우지 않으면 다시 로그인할 때 빈 서버 목록이 로컬을 지운다.
 - 별표: 라이브 카드(`LiveGrid`가 한 번 읽어 `favorite`으로 내림, 서버에서 그리는 랜딩 카드는 별표 없음)와 멀티뷰 칸 컨트롤.
 - `LiveBrowser`의 "즐겨찾기" 모드(`FavoritesView`)가 방송 중인 사람을 시청자 순으로 위에, 꺼진 사람을 아래에 둔다. 이때 `useLiveList`는 `enabled: false`로 30초 갱신까지 멈춘다. "새 멀티뷰로"는 시청자 많은 4명을 `/multiview?v=` 링크로 연다.
 - **방송 시작 알림**: `FavoriteLiveAlerts`를 루트 레이아웃에 한 번 둔다. 알림을 켰을 때만(`soop-moa:favorites:alerts` + 권한 granted) 탭이 뒤에 있어도 1분마다 묻고, 이전 스냅샷에 없던 `broadNo`만 울린다. 켠 직후와 방금 담은 BJ는 이미 켜져 있던 방송이라 울리지 않는다.
