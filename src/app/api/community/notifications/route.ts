@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { errorResponse, getAuthor } from "@/app/api/community/_helpers";
+import { errorResponse, getAuthor } from "@/app/api/_helpers";
 import { markNotificationsReadSchema } from "@/app/api/community/_schemas";
 import {
   listNotifications,

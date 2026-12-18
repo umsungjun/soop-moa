@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthor } from "@/app/api/community/_helpers";
+import { getAuthor } from "@/app/api/_helpers";
 import { getSession, isAuthenticated } from "@/lib/session/helpers";
 import { unlinkProfile } from "@/lib/supabase/queries";
 

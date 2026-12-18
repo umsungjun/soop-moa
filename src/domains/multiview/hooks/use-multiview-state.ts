@@ -12,8 +12,7 @@ import { DEFAULT_LAYOUT, isLayoutId } from "../utils/layouts";
 import {
   decodeLayout,
   decodePanels,
-  encodeLayout,
-  encodePanels,
+  encodeQuery,
   newPanel,
 } from "../utils/url-codec";
 
@@ -26,6 +25,20 @@ function defaultState(): MultiviewState {
     globalMuted: false,
   };
 }
+
+/** 공유 링크·저장한 구성의 쿼리를 상태로. 복원할 칸이 없으면 null */
+const stateFromQuery = (query: string): MultiviewState | null => {
+  const params = new URLSearchParams(query);
+  const panels = decodePanels(params.get("v"), params.get("o"));
+  if (!panels) return null;
+  return {
+    panels,
+    layout: decodeLayout(params.get("l")),
+    sizes: {},
+    focusedId: panels[0].id,
+    globalMuted: false,
+  };
+};
 
 function loadFromLocalStorage(): MultiviewState | null {
   try {
@@ -51,21 +64,13 @@ export function useMultiviewState() {
 
   // ── Hydrate once on mount: URL → localStorage → default ──
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const decoded = decodePanels(params.get("v"), params.get("o"));
-    if (decoded) {
-      // URL·localStorage는 브라우저에만 있어 마운트 후에 읽어야 SSR과 어긋나지 않는다.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setState({
-        panels: decoded.slice(0, MAX_PANELS),
-        layout: decodeLayout(params.get("l")),
-        sizes: {},
-        focusedId: decoded[0]?.id ?? null,
-        globalMuted: false,
-      });
-      return;
-    }
-    setState(loadFromLocalStorage() ?? defaultState());
+    // URL·localStorage는 브라우저에만 있어 마운트 후에 읽어야 SSR과 어긋나지 않는다.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState(
+      stateFromQuery(window.location.search) ??
+        loadFromLocalStorage() ??
+        defaultState(),
+    );
   }, []);
 
   // ── Persist: URL (debounced) + localStorage (debounced) ──
@@ -74,13 +79,11 @@ export function useMultiviewState() {
 
     if (urlTimer.current) clearTimeout(urlTimer.current);
     urlTimer.current = setTimeout(() => {
-      const { v, o } = encodePanels(state.panels);
-      const params = new URLSearchParams();
-      params.set("v", v);
-      params.set("o", o);
-      const l = encodeLayout(state.layout);
-      if (l) params.set("l", l);
-      window.history.replaceState(null, "", `?${params.toString()}`);
+      window.history.replaceState(
+        null,
+        "",
+        `?${encodeQuery(state.panels, state.layout)}`,
+      );
     }, 300);
 
     if (lsTimer.current) clearTimeout(lsTimer.current);
@@ -276,6 +279,12 @@ export function useMultiviewState() {
     update((prev) => ({ ...prev, sizes: {} }));
   }, [update]);
 
+  /** 저장한 구성으로 통째로 바꾼다. 칸 id가 새로 생겨 모든 방송이 다시 로드된다 */
+  const loadQuery = useCallback((query: string) => {
+    const next = stateFromQuery(query);
+    if (next) setState(next);
+  }, []);
+
   // 액션 객체를 고정해 이를 의존하는 effect(단축키 등)가 렌더마다 재구독되지 않게 한다.
   const actions = useMemo(
     () => ({
@@ -292,6 +301,7 @@ export function useMultiviewState() {
       setSizes,
       setLayout,
       reset,
+      loadQuery,
     }),
     [
       assignToPanel,
@@ -307,6 +317,7 @@ export function useMultiviewState() {
       setSizes,
       setLayout,
       reset,
+      loadQuery,
     ],
   );
 

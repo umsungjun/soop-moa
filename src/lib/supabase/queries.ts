@@ -1,4 +1,5 @@
 import "server-only";
+import { LIVE_STATUS_MAX_IDS } from "@/lib/soop/endpoints";
 import { getSupabaseAdmin } from "./client";
 import { SupabaseDataError } from "./errors";
 import { decodeCursor, encodeCursor } from "./pagination";
@@ -8,6 +9,8 @@ import {
   type CommunityNotification,
   type CommunityPost,
   type CommunityPostSummary,
+  type Favorite,
+  type MultiviewPreset,
   type PostListPage,
   type ProfileUpsert,
   type ReactionValue,
@@ -120,7 +123,7 @@ export const upsertProfile = async (p: ProfileUpsert): Promise<void> => {
 
 /**
  * 연동 해제: 글·댓글·보낸 알림의 작성자를 DELETED_AUTHOR로 바꾼 뒤 프로필을 지운다.
- * 좋아요·싫어요와 받은 알림은 profiles FK cascade로 함께 지워진다. 단계마다 멱등이라 중간에 실패해도 다시 부르면 된다
+ * 좋아요·싫어요, 받은 알림, 저장한 멀티뷰 구성·즐겨찾기는 profiles FK cascade로 함께 지워진다. 단계마다 멱등이라 중간에 실패해도 다시 부르면 된다
  */
 export const unlinkProfile = async (userId: string): Promise<void> => {
   const admin = getSupabaseAdmin();
@@ -553,6 +556,138 @@ export const markNotificationsRead = async (
   if (ids) query = query.in("id", ids);
   const { error } = await query;
   if (error) throw mapPgError(error);
+};
+
+// ── 멀티뷰 구성·즐겨찾기 동기화 (#33) ────────────────────────────────────────
+const MAX_PRESETS = 20;
+const MAX_FAVORITES = LIVE_STATUS_MAX_IDS;
+
+export const listPresets = async (
+  userId: string,
+): Promise<MultiviewPreset[]> => {
+  const { data, error } = await getSupabaseAdmin()
+    .from("multiview_presets")
+    .select("id,name,codec,created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+  if (error) throw mapPgError(error);
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    codec: r.codec as string,
+    createdAt: r.created_at as string,
+  }));
+};
+
+export const createPreset = async (input: {
+  user: ProfileUpsert;
+  name: string;
+  codec: string;
+}): Promise<MultiviewPreset> => {
+  const admin = getSupabaseAdmin();
+  const { count, error: countErr } = await admin
+    .from("multiview_presets")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", input.user.userId);
+  if (countErr) throw mapPgError(countErr);
+  if ((count ?? 0) >= MAX_PRESETS) {
+    throw new SupabaseDataError({
+      message: `구성은 ${MAX_PRESETS}개까지 저장할 수 있습니다.`,
+      status: 409,
+    });
+  }
+
+  await upsertProfile(input.user); // multiview_presets.user_id → profiles FK
+  const { data, error } = await admin
+    .from("multiview_presets")
+    .insert({
+      user_id: input.user.userId,
+      name: input.name,
+      codec: input.codec,
+    })
+    .select("id,name,codec,created_at")
+    .single();
+  if (error) throw mapPgError(error);
+  return {
+    id: data.id as string,
+    name: data.name as string,
+    codec: data.codec as string,
+    createdAt: data.created_at as string,
+  };
+};
+
+export const deletePreset = async (
+  userId: string,
+  id: string,
+): Promise<void> => {
+  const notFound = new SupabaseDataError({
+    message: "Preset not found",
+    status: 404,
+  });
+  if (!UUID_RE.test(id)) throw notFound;
+  const { data, error } = await getSupabaseAdmin()
+    .from("multiview_presets")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId) // 남의 구성은 지우지 못한다
+    .select("id");
+  if (error) throw mapPgError(error);
+  if (!data?.length) throw notFound;
+};
+
+const listFavorites = async (userId: string): Promise<Favorite[]> => {
+  const { data, error } = await getSupabaseAdmin()
+    .from("favorites")
+    .select("bj_id,bj_nick,created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+  if (error) throw mapPgError(error);
+  return (data ?? []).map((r) => ({
+    bjId: r.bj_id as string,
+    bjNick: r.bj_nick as string,
+    addedAt: Date.parse(r.created_at as string),
+  }));
+};
+
+/** 한 기기에서 생긴 추가·삭제를 서버 목록에 반영하고 반영된 전체 목록을 돌려준다. 상한을 넘는 추가는 버린다 */
+export const applyFavoriteChanges = async (input: {
+  user: ProfileUpsert;
+  add: { bjId: string; bjNick: string }[];
+  remove: string[];
+}): Promise<Favorite[]> => {
+  const admin = getSupabaseAdmin();
+  const { userId } = input.user;
+
+  if (input.remove.length) {
+    const { error } = await admin
+      .from("favorites")
+      .delete()
+      .eq("user_id", userId)
+      .in("bj_id", input.remove);
+    if (error) throw mapPgError(error);
+  }
+
+  if (input.add.length) {
+    const current = await listFavorites(userId);
+    const have = new Set(current.map((f) => f.bjId));
+    const fresh = input.add
+      .filter((f) => !have.has(f.bjId))
+      .slice(0, Math.max(0, MAX_FAVORITES - current.length));
+    if (fresh.length) {
+      await upsertProfile(input.user); // favorites.user_id → profiles FK
+      const { error } = await admin.from("favorites").upsert(
+        fresh.map((f) => ({
+          user_id: userId,
+          bj_id: f.bjId,
+          bj_nick: f.bjNick,
+        })),
+        { onConflict: "user_id,bj_id", ignoreDuplicates: true },
+      );
+      if (error) throw mapPgError(error);
+    }
+  }
+
+  return listFavorites(userId);
 };
 
 // ── heartbeat (무료 티어 자동 일시정지 회피) ─────────────────────────────────

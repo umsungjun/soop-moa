@@ -7,7 +7,7 @@ import { isValidStreamKey } from "./stream-key";
 const EMPTY = "_";
 
 /** Panels → { v, o } query params. */
-export function encodePanels(panels: Panel[]): { v: string; o: string } {
+function encodePanels(panels: Panel[]): { v: string; o: string } {
   const v = panels.map((p) => (p.bjId ? p.bjId : EMPTY)).join("|");
   const o = panels
     .map((p) => `m${p.options.muted ? 1 : 0}c${p.options.chat ? 1 : 0}`)
@@ -51,8 +51,16 @@ export function decodePanels(
 }
 
 /** 배치는 l 파라미터에 담는다. 기본(grid)은 생략해 기존 공유 링크와 같은 주소를 유지한다. */
-export const encodeLayout = (layout: LayoutId): string | null =>
+const encodeLayout = (layout: LayoutId): string | null =>
   layout === DEFAULT_LAYOUT ? null : layout;
 
 export const decodeLayout = (raw: string | null): LayoutId =>
   isLayoutId(raw) ? raw : DEFAULT_LAYOUT;
+
+/** 패널·배치를 주소 쿼리(v·o·l)로. 공유 링크와 저장한 구성이 같은 형식을 쓴다 */
+export const encodeQuery = (panels: Panel[], layout: LayoutId): string => {
+  const params = new URLSearchParams(encodePanels(panels));
+  const l = encodeLayout(layout);
+  if (l) params.set("l", l);
+  return params.toString();
+};
