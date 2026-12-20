@@ -23,8 +23,11 @@ const csp = [
   `connect-src 'self' https://*.sooplive.com https://*.sooplive.co.kr ${CLARITY_SRC} https://c.bing.com ${CHANNEL_CONNECT_SRC}`,
   `object-src 'none'`,
   `base-uri 'self'`,
-  `frame-ancestors 'self'`,
-].join("; ");
+  // 개발 서버는 작업실 대시보드 iframe 에 띄우므로 다른 페이지 안에 넣는 것은 운영에서만 막는다
+  process.env.NODE_ENV === "production" && `frame-ancestors 'self'`,
+]
+  .filter(Boolean)
+  .join("; ");
 
 const nextConfig: NextConfig = {
   images: {
